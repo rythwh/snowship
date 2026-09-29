@@ -23,6 +23,7 @@ import the markdown or generate `.meta` files.
 | [systems/caravans-trade.md](systems/caravans-trade.md) | Caravans, traders, trading posts |
 | [systems/persistence.md](systems/persistence.md) | Save/load framework (skeleton) |
 | [systems/debug-and-tools.md](systems/debug-and-tools.md) | Debug console, editor windows, `tools/` scripts |
+| [plans/](plans/) | You're about to start a multi-step feature. Ordered milestones and open decisions; currently [plans/entity-system.md](plans/entity-system.md) |
 | [devlog/](devlog/) | What changed, when and why: one dated entry per work session |
 
 ## "Where do I look for…?"
