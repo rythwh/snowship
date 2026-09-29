@@ -193,6 +193,18 @@ namespace Snowship.NSelection
 
 			if (selectionArea is { Count: > 0 }) {
 				foreach (Tile tile in selectionArea) {
+					// Create the blueprint before the job, so a failure doesn't leave a job (and its preview object) behind
+					Entity entity = null;
+					if (selectedJobParams is EntityBuildJobParams entityParams) {
+						try {
+							// TODO Pass the material chosen in the build menu once there is a material picker
+							entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, null, tile, entityParams.Rotation);
+						} catch (Exception e) {
+							Debug.LogException(e);
+							continue;
+						}
+					}
+
 					IJob job;
 					if (selectedJobParams == null) {
 						job = Activator.CreateInstance(selectedJobType, tile) as IJob;
@@ -200,9 +212,7 @@ namespace Snowship.NSelection
 						job = Activator.CreateInstance(selectedJobType, tile, selectedJobParams) as IJob;
 					}
 
-					if (job is EntityBuildJob entityBuildJob && selectedJobParams is EntityBuildJobParams entityParams) {
-						string materialId = "wood/plank";
-						Entity entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, materialId, tile, entityParams.Rotation);
+					if (job is EntityBuildJob entityBuildJob) {
 						entityBuildJob.InitializeEntity(entity);
 					}
 

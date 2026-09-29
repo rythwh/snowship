@@ -13,12 +13,14 @@ namespace Snowship.NEntity
 		public event Action<Entity> OnEntityCreated;
 		public event Action<Entity> OnEntityRemoved;
 
-		public Entity Create()
+		// Only add fully-built entities, so OnEntityCreated listeners see all of their components
+		public void Add(Entity entity)
 		{
-			Entity entity = new();
+			if (entities.Contains(entity)) {
+				throw new InvalidOperationException($"Entity {entity.Id} is already registered");
+			}
 			entities.Add(entity);
 			OnEntityCreated?.Invoke(entity);
-			return entity;
 		}
 
 		public void Remove(Entity entity)

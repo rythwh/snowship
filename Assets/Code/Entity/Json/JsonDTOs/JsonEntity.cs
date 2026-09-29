@@ -24,7 +24,7 @@ namespace Snowship.NEntity
 				if (icon == null) {
 					JsonEntityComponent rendering = Components.FirstOrDefault(c => c.Type == EEntityComponent.Rendering);
 					if (rendering != null && rendering.Data != null && rendering.Data.TryGetValue("sprite_path", out Newtonsoft.Json.Linq.JToken path)) {
-						icon = Resources.Load<Sprite>(path.ToString());
+						icon = EntitySpriteLoader.Load(path.ToString());
 					}
 				}
 				return icon;

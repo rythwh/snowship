@@ -30,3 +30,5 @@ Decisions made, dead ends, things to watch.
 - [2026-09-28-initial-review.md](2026-09-28-initial-review.md): full codebase review, docs and tooling set up
 - [2026-09-28-unity-6.6-compile-fix.md](2026-09-28-unity-6.6-compile-fix.md): project compiles on 6000.6.3f1, Unity CLI connected
 - [2026-09-28-commit-split.md](2026-09-28-commit-split.md): working tree split into 6 commits, Quick Start play-tested
+- [2026-09-28-entity-plan.md](2026-09-28-entity-plan.md): roadmap for finishing the entity system, new issues ENT-10 to ENT-16
+- [2026-09-28-entity-m1.md](2026-09-28-entity-m1.md): entity M1: blueprints place, render and turn opaque when built (ENT-1/2/3/4/10/14 fixed)

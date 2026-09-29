@@ -1,19 +1,19 @@
 # Entity System (new, component-based world objects)
 
 > **Status: work in progress, not yet connected to gameplay.** It is meant to replace
-> `ObjectPrefab`/`ObjectInstance` (see [resources-objects.md](resources-objects.md)). As of 2026-09-28,
-> this work is **uncommitted** in the working tree:
-> - new files: `RenderingComponent`/`RenderingFactory`, `OccupiedTilesComponent`, `EntityViewManager`, `JsonEntityService`, `EntityBuildJob`, `GenericGroupItem`
-> - edits: `EntityView`, `LocationService`, `BuildingComponent`, `JsonEntity` (now `IGroupItem` with `Icon`), `EntityServiceInstaller`, `SelectionManager` and `UIActionsPanelPresenter` (the entity build path), and the Entities JSON editor
+> `ObjectPrefab`/`ObjectInstance` (see [resources-objects.md](resources-objects.md)). Everything
+> described here is committed (2026-09-28). Treat failures here as *unfinished*, not regressions.
 >
-> Treat failures here as *unfinished*, not regressions.
+> **The roadmap for finishing it is [../plans/entity-system.md](../plans/entity-system.md):** open
+> design decisions D1–D4 and milestones M1–M7, each with a Play-mode "done when" check.
 
 ## Concepts
 - **`Entity`** (`Assets/Code/Entity/Entity.cs`): an id plus a type→component dictionary. It also keeps cached lists of `IStatProvider` and `ICostProvider` components.
   - API: `AddComponent`, `TryGet<T>`, `Get<T>`, `Remove<T>`/`Remove(Type)`.
-  - Watch out for ENT-1: components are keyed by the *generic* type argument.
+  - Components are keyed by their **runtime type** (`component.GetType()`), so there is at most one component per concrete class, and `TryGet<T>` must be asked for the concrete class (not an interface such as `ILocation`).
+  - `OnComponentsChanged` fires after every add or remove. `EntityView` uses it to redraw.
 - **`IComponent`** (`Assets/Code/Entity/Components/IComponent.cs`): optional `OnAttach(Entity)` and `OnDetach()` default methods.
-- **`EntityRegistry`**: the live entity list, with `OnEntityCreated`/`OnEntityRemoved`.
+- **`EntityRegistry`**: the live entity list, with `OnEntityCreated`/`OnEntityRemoved`. Entities are built first and then passed to `Add(entity)`, so `OnEntityCreated` listeners always see a fully built entity.
 - **Definitions** (`JsonEntity`, loaded from `Assets/StreamingAssets/BaseGame/Data/entities.json` by `JsonEntityService` into `JsonEntityRegistry`):
   - id, name, category and sub-category (these drive the build menu)
   - `is_abstract`
@@ -22,7 +22,7 @@
 - **Factories.**
   - Each `IJsonComponentFactory` maps an `EEntityComponent` id to a component built from `JsonArgs` (a typed accessor over `JObject`).
   - Factories are registered in `EntityServiceInstaller` and collected by `JsonComponentFactoryRegistry`.
-  - `JsonEntityLoader.BuildFromDef(registry, def)` creates the entity and adds its components.
+  - `JsonEntityLoader.BuildFromDef(def)` creates the entity and adds its components. It does **not** register it; the caller does that once the entity is complete.
 
 ## Components (`Assets/Code/Entity/Components/`)
 | `EEntityComponent` (int) | Component | Factory data keys |
@@ -51,19 +51,30 @@ Components added at runtime, not from JSON:
 - **`CostService.ComputeFinalCost(entity)`** starts from the base recipe, applies a material override (by material, then by class) if the material has one, then applies any other `ICostProvider`s.
 - **`StatService.TryGet(entity, stat)`** returns `(base + Σadd) × Πmul` over the `IStatProvider` modifiers. Nothing calls it yet.
 - **`BlueprintBuilder.CreateBlueprint(registry, defId, materialId, tile, rotation)`** does, in order:
-  1. build the entity from its definition
-  2. check `MaterialOptions.IsAllowed`
-  3. add a `MaterialComponent`
-  4. add `RequiredResourcesComponent(cost)` and `BlueprintMarkerComponent`
-  5. `LocationService.MoveToTile`
-- **Rendering.** `EntityViewManager` (MonoBehaviour) creates an `EntityView` per entity. The view positions itself from `WorldLocationComponent` and loads its sprite from `RenderingComponent`. See ENT-4.
+  1. build the entity from its definition (unregistered)
+  2. only if it has `MaterialOptions`: resolve the material from `IMaterialProvider.Registry`, add a `MaterialComponent`, and check `MaterialOptions.IsAllowed`
+     - `materialId` null → `DefaultMaterialId` → the first material of `DefaultClassId`
+     - an unknown or disallowed id throws; nothing is registered in that case
+  3. add `RequiredResourcesComponent(cost)` and `BlueprintMarkerComponent`
+  4. `LocationService.MoveToTile`
+  5. `EntityRegistry.Add`
+- **Rendering.**
+  - `EntityViewManager` (MonoBehaviour, on its own root GameObject) creates an `EntityView` per entity. It is resolved eagerly from a `RegisterBuildCallback` in `EntityServiceInstaller`, because nothing injects it.
+  - An `EntityView` positions itself from `WorldLocationComponent` (tile centre plus the `pivot_x`/`pivot_y` correction), loads its sprite from `RenderingComponent`, uses `SortingOrder.Object`, and draws at 50% alpha while the entity has a `BlueprintMarkerComponent`.
+  - `EntitySpriteLoader.Load(path)` loads and caches sprites for both `EntityView` and `JsonEntity.Icon`. It uses `Resources.LoadAll<Sprite>` and takes the first sprite, because legacy sheets are sliced. There is no rotation or bitmask support yet (ENT-13).
+  - `sprite_path` values point into the legacy sheets, e.g. `Sprites/Objects/Torch/torch-base`.
 
 ## Build path (behind a debug flag)
 1. Enable *Snowship → Snowship Debug Settings → "Use Entity System for Buildings"*. The flag is stored in `PlayerPrefs` as `DebugSettings/Use Entity System for Buildings`.
-2. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category.
+2. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category, leaving out the `Farm` and `Terraform` categories.
 3. Clicking one calls `SelectionManager.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(new EntityBuildJobParams(def))`.
-4. On drag-release, `SelectionManager` creates an `EntityBuildJob` per tile, calls `BlueprintBuilder.CreateBlueprint(...)`, then `JobManager.AddJob`.
-5. When the job finishes, `EntityBuildJob.OnJobFinished` removes the `BlueprintMarkerComponent`.
+4. On drag-release, `SelectionManager.OnSelectCanceled`, for each tile:
+   - calls `BlueprintBuilder.CreateBlueprint(...)` with a null material (there's no picker yet)
+   - if that throws, logs the exception and skips the tile, so no job is created
+   - otherwise creates the `EntityBuildJob`, calls `InitializeEntity`, then `JobManager.AddJob`
+5. When the job finishes, `EntityBuildJob.OnJobFinished` removes the `BlueprintMarkerComponent`, and the view turns opaque.
+   - Confirmed in Play mode 2026-09-28.
+   - The job is free and has no effect on the tile yet (ENT-7, ENT-11, ENT-12).
 
 ## Adding a component type
 1. Append a value to `EEntityComponent`. **Never reorder**: JSON stores the integer.
@@ -72,4 +83,4 @@ Components added at runtime, not from JSON:
 4. Update the Entities JSON editor if it needs a custom inspector: `Assets/Editor/JsonEditors/Editors/EntitiesEditor/JsonEntitiesEditorComponents.cs`.
 
 ## Open issues
-ENT-1 to ENT-9, MAT-1, MAT-2, JOB-5 (resource bridging). See [issues.md](../issues.md).
+Open: ENT-5 to ENT-9, ENT-11, ENT-12, ENT-13, ENT-15, ENT-16, MAT-1, MAT-2, JOB-5 (resource bridging). Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. See [issues.md](../issues.md).

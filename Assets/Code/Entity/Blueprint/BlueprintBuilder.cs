@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Snowship.NMap.NTile;
 using Snowship.NMaterial;
 
@@ -8,46 +9,72 @@ namespace Snowship.NEntity
 	public class BlueprintBuilder
 	{
 		private readonly JsonEntityLoader loader;
-		private readonly MaterialRegistry materialRegistry;
+		private readonly IMaterialProvider materialProvider;
 		private readonly CostService costService;
 		private readonly LocationService locationService;
 		private readonly JsonEntityRegistry objectRegistry;
 
 		public BlueprintBuilder(
 			JsonEntityLoader loader,
-			MaterialRegistry materialRegistry,
+			IMaterialProvider materialProvider,
 			CostService costService,
 			LocationService locationService,
 			JsonEntityRegistry objectRegistry
 		) {
 			this.loader = loader;
-			this.materialRegistry = materialRegistry;
+			this.materialProvider = materialProvider;
 			this.costService = costService;
 			this.locationService = locationService;
 			this.objectRegistry = objectRegistry;
 		}
 
+		/// <param name="materialId">Only used by entities with <see cref="MaterialOptions"/>. Null picks the entity's default material.</param>
 		public Entity CreateBlueprint(EntityRegistry entityRegistry, string objectId, string materialId, Tile tile, int rotation)
 		{
 			JsonEntity def = objectRegistry.Get(objectId);
-			Entity entity = loader.BuildFromDef(entityRegistry, def);
+			Entity entity = loader.BuildFromDef(def);
 
 			if (entity.TryGet(out MaterialOptions options)) {
-				Material candidate = materialRegistry.Get(materialId);
-				if (!options.IsAllowed(candidate)) {
-					throw new InvalidOperationException($"Material '{materialId}' not allowed for object '{objectId}'");
-				}
+				Material material = ResolveMaterial(objectId, options, materialId);
+				entity.AddComponent(new MaterialComponent(material));
 			}
-
-			Material material = materialRegistry.Get(materialId);
-			entity.AddComponent(new MaterialComponent(material));
 
 			List<Ingredient> needed = costService.ComputeFinalCost(entity);
 			entity.AddComponent(new RequiredResourcesComponent(needed));
 			entity.AddComponent(new BlueprintMarkerComponent());
 
 			locationService.MoveToTile(entity, tile, rotation);
+
+			entityRegistry.Add(entity);
 			return entity;
+		}
+
+		private Material ResolveMaterial(string objectId, MaterialOptions options, string materialId)
+		{
+			// The registry is built asynchronously by MaterialProvider, so it can't be captured in the constructor
+			MaterialRegistry materialRegistry = materialProvider.Registry
+				?? throw new InvalidOperationException("Materials haven't finished loading");
+
+			Material material = null;
+			if (!string.IsNullOrEmpty(materialId)) {
+				if (!materialRegistry.TryGet(materialId, out material)) {
+					throw new KeyNotFoundException($"Unknown material '{materialId}' for object '{objectId}'");
+				}
+			} else if (!string.IsNullOrEmpty(options.DefaultMaterialId)) {
+				materialRegistry.TryGet(options.DefaultMaterialId, out material);
+			}
+
+			if (material == null && !string.IsNullOrEmpty(options.DefaultClassId)) {
+				material = materialRegistry.GetByClass(options.DefaultClassId).FirstOrDefault();
+			}
+
+			if (material == null) {
+				throw new InvalidOperationException($"No usable default material for object '{objectId}'");
+			}
+			if (!options.IsAllowed(material)) {
+				throw new InvalidOperationException($"Material '{material.Id}' not allowed for object '{objectId}'");
+			}
+			return material;
 		}
 	}
 }

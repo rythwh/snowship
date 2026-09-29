@@ -18,9 +18,12 @@ namespace Snowship.NEntity
 		private readonly List<IStatProvider> statProviders = new();
 		private readonly List<ICostProvider> costProviders = new();
 
+		public event Action<Entity> OnComponentsChanged;
+
 		public TComponent AddComponent<TComponent>(TComponent component) where TComponent : class, IComponent
 		{
-			Type type = typeof(TComponent);
+			// Key by the runtime type so components added through an IComponent reference (e.g. from JSON) are still found by TryGet<Concrete>()
+			Type type = component.GetType();
 			if (!componentsByType.TryAdd(type, component)) {
 				throw new InvalidOperationException($"Component {type.Name} is already registered on entity {Id}");
 			}
@@ -35,6 +38,7 @@ namespace Snowship.NEntity
 			}
 
 			component.OnAttach(this);
+			OnComponentsChanged?.Invoke(this);
 			return component;
 		}
 
@@ -63,25 +67,7 @@ namespace Snowship.NEntity
 
 		public bool Remove<T>() where T : class, IComponent
 		{
-			Type key = typeof(T);
-			if (!componentsByType.Remove(key, out IComponent rawComponent)) {
-				return false;
-			}
-
-			components.Remove(rawComponent);
-
-			IStatProvider statProvider = rawComponent as IStatProvider;
-			if (statProvider != null) {
-				statProviders.Remove(statProvider);
-			}
-
-			ICostProvider costProvider = rawComponent as ICostProvider;
-			if (costProvider != null) {
-				costProviders.Remove(costProvider);
-			}
-
-			rawComponent.OnDetach();
-			return true;
+			return Remove(typeof(T));
 		}
 
 		public bool Remove(Type type)
@@ -103,6 +89,7 @@ namespace Snowship.NEntity
 			}
 
 			rawComponent.OnDetach();
+			OnComponentsChanged?.Invoke(this);
 			return true;
 		}
 	}

@@ -34,6 +34,8 @@ namespace Snowship.NEntity
 			builder.Register<BlueprintBuilder>(Lifetime.Singleton).AsSelf();
 
 			builder.RegisterComponentOnNewGameObject<EntityViewManager>(Lifetime.Singleton, "EntityViewManager");
+			// Nothing depends on EntityViewManager, so resolve it eagerly or its GameObject is never created
+			builder.RegisterBuildCallback(resolver => resolver.Resolve<EntityViewManager>());
 
 			// builder.RegisterInstance(...ObjectDefRegistry...).AsSelf();
 		}

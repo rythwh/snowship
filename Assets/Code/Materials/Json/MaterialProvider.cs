@@ -56,7 +56,6 @@ namespace Snowship.NMaterial
 			foreach (JsonMaterial jsonMaterial in jsonMaterials) {
 				Material material = loader.JsonToMaterial(jsonMaterial);
 				materials.Add(material);
-				Debug.Log($"Loaded material Id:{material.Id} Class:{material.ClassId} Val:{material.Value} Vol:{material.Volume} W:{material.Weight} with {material.Modifiers.Count} modifiers ({string.Join(" ", material.Modifiers)}) and {material.Traits.Count} traits ({string.Join(" ", material.Traits)})");
 			}
 
 			Registry = new MaterialRegistry(materials);

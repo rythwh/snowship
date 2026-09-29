@@ -1,9 +1,12 @@
-﻿using UnityEngine;
+﻿using Snowship.NUtilities;
+using UnityEngine;
 
 namespace Snowship.NEntity
 {
 	public class EntityView : MonoBehaviour
 	{
+		private const float BlueprintAlpha = 0.5f;
+
 		private Entity entity;
 		private SpriteRenderer spriteRenderer;
 
@@ -14,6 +17,14 @@ namespace Snowship.NEntity
 			if (spriteRenderer == null) {
 				spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
 			}
+			spriteRenderer.sortingOrder = (int)SortingOrder.Object;
+
+			entity.OnComponentsChanged += OnComponentsChanged;
+			UpdateView();
+		}
+
+		private void OnComponentsChanged(Entity _)
+		{
 			UpdateView();
 		}
 
@@ -21,18 +32,9 @@ namespace Snowship.NEntity
 		{
 			if (entity == null) return;
 
-			if (entity.TryGet(out WorldLocationComponent location)) {
-				transform.position = new Vector3(location.Tile.PositionGrid.x + 0.5f, location.Tile.PositionGrid.y + 0.5f, 0);
-				// TODO: handle rotation if needed
-			}
-
+			Vector3 pivotOffset = Vector3.zero;
 			if (entity.TryGet(out RenderingComponent rendering)) {
-				if (!string.IsNullOrEmpty(rendering.SpritePath)) {
-					Sprite sprite = Resources.Load<Sprite>(rendering.SpritePath);
-					if (sprite != null) {
-						spriteRenderer.sprite = sprite;
-					}
-				}
+				spriteRenderer.sprite = EntitySpriteLoader.Load(rendering.SpritePath);
 
 				if (spriteRenderer.sprite != null) {
 					float pixelsPerUnit = spriteRenderer.sprite.pixelsPerUnit;
@@ -44,8 +46,23 @@ namespace Snowship.NEntity
 					float offsetX = (rendering.PivotX - actualPivot.x) * width;
 					float offsetY = (rendering.PivotY - actualPivot.y) * height;
 
-					spriteRenderer.transform.localPosition = new Vector3(-offsetX, -offsetY, 0);
+					pivotOffset = new Vector3(-offsetX, -offsetY, 0);
 				}
+			}
+
+			if (entity.TryGet(out WorldLocationComponent location)) {
+				transform.position = new Vector3(location.Tile.PositionGrid.x + 0.5f, location.Tile.PositionGrid.y + 0.5f, 0) + pivotOffset;
+				// TODO: handle rotation if needed
+			}
+
+			bool isBlueprint = entity.TryGet(out BlueprintMarkerComponent _);
+			spriteRenderer.color = new Color(1f, 1f, 1f, isBlueprint ? BlueprintAlpha : 1f);
+		}
+
+		private void OnDestroy()
+		{
+			if (entity != null) {
+				entity.OnComponentsChanged -= OnComponentsChanged;
 			}
 		}
 	}

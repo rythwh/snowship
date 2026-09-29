@@ -5,10 +5,11 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 `Snowship.N<Module>`). Editor tools are in `Assets/Editor`. There is one scene: `Assets/Scenes/Game.unity`.
 
 ## ⚠ Current state (update this section when it changes)
-- **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start has been played a few times with only one console error (missing `ui_icon_job_EntityBuild` Addressables key, see FLOW-6).
-- The 2026-09-28 working tree has been split into 6 commits on `main` (Unity 6.6 upgrade; entity components/registry/view; entity job/selection/build-menu wiring; entity JSON editor; `entities.json` data; docs & tooling). History is otherwise untouched.
-- **`Assets/StreamingAssets/BaseGame/Data/materials.json` is still uncommitted.** An edit replaced every metal's ore ingredient with `fuels/anthracite` — looks accidental (MAT-4 in `docs/issues.md`). Review it before committing or discard it.
-- The entity-build feature (committed above) is still **work in progress**, not wired into gameplay end-to-end; see `docs/systems/entity.md`.
+- **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start runs with 0 console errors. The only warning is the missing `ui_icon_job_EntityBuild` Addressables key (FLOW-6), which used to be an `InvalidKeyException`.
+- Everything from the 2026-09-28 session is committed on `main`: the Unity 6.6 upgrade, the entity work, `entities.json`, and the docs and tooling.
+- The entity-build feature is still **work in progress**. **Active roadmap: `docs/plans/entity-system.md`**.
+  - Entity work happens on the `entity-system` branch. M1 is done there (2026-09-28): with the debug flag on, entity blueprints place, render translucent, and turn opaque when a colonist finishes the job.
+  - M2 (real costs, work time, cancel, tile effects) is next. It needs decisions D1–D4 and the JOB-1/2/3/5 fixes first.
 - The complete list of what's broken or unfinished is in **`docs/issues.md`**. Start there when planning.
 
 ## Project knowledge base: read before working
@@ -19,6 +20,7 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 - `docs/issues.md`: all bugs, TODOs and debt, with stable IDs (e.g. `MAP-3`), priority P0–P3, and a confidence tag [C]/[S]
 - `docs/data.md`: JSON and txt data, `Resources` paths, Addressables key rules
 - `docs/systems/*.md`: one doc per system (key files, flow, how to extend, gotchas, issue IDs)
+- `docs/plans/`: multi-step roadmaps (milestones, decisions, "done when" checks). Tick tasks off as they land, and keep issue details in `issues.md`, not in the plan
 - `docs/devlog/`: dated entries recording what changed and why
 
 ## Workflow rules
@@ -53,6 +55,8 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 | `tools/check-docs.sh` | Check that paths cited in the docs still exist |
 
 `tools/unity.sh` adds this project's `--project-path` in the Windows backslash form. The CLI matches no Editor for `/c/...` or `C:/...` paths, so use the wrapper rather than calling `unity` directly with a path.
+
+For Play-mode checks you can drive the game yourself with `command editor_play` and `command eval_file` (C#, fully qualified names, no `using`). Quick Start starts paused. `capture_game_view` saves under `Assets/`, so clean up afterwards. Details and gotchas: `docs/systems/debug-and-tools.md`.
 
 Unity Editor gotchas:
 - With compile errors, the Editor runs in **Safe Mode**, and the CLI can't connect.

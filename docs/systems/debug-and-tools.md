@@ -39,6 +39,15 @@ About `tools/unity.sh`:
 - It adds `--project-path` in the Windows backslash form. The CLI matches no Editor for `/c/...` or `C:/...` paths.
 - `pipeline` and `job` don't accept `--project-path`, so it passes those through unchanged.
 
+Play-mode testing from the CLI (worked out 2026-09-28; see [the M1 devlog](../devlog/2026-09-28-entity-m1.md)):
+- **`eval` / `eval_file`** run C# inside the Editor.
+  - The code is wrapped in a method body, so `using` directives fail with "Identifier expected". Write fully qualified names instead (`Snowship.GameManager.Get<Snowship.NEntity.EntityRegistry>()`).
+  - `return` a string to get output back.
+  - Private members can be reached with reflection. That's how `SelectionManager.OnSelectCanceled` was driven, with a filled `selectionArea`, to simulate a mouse drag.
+- **Quick Start begins with the clock paused** (`TimeManager.Time.TimeModifier` = 0). Jobs aren't picked up until you unpause, from the UI or by calling the private `TimeManager.ChangeTimeModifier(1)` through reflection.
+- **`capture_game_view --save_path` resolves paths against `Assets/`** (the authoring root) and refuses paths outside the project. A save path of Temp/x.png therefore lands in an Assets/Temp folder, and Unity imports it. Move the file out, then delete that folder, its .meta, and the .png.meta Unity generated.
+- A failed Pipeline command logs a console **error** (`Command '…' failed`). Don't mistake these for game errors when reading `console --level error`.
+
 Driving the live Editor needs two things:
 - the `com.unity.pipeline` package (installed: 0.8.0-exp.1)
 - a project that compiles; otherwise the Editor is in Safe Mode and the package can't load

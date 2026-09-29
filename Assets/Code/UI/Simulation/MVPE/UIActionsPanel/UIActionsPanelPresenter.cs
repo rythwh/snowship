@@ -111,8 +111,10 @@ namespace Snowship.NUI
 
 		private async UniTask CreateBuildButtons(ITreeButton button) {
 			if (PlayerPrefs.GetInt("DebugSettings/Use Entity System for Buildings", 0) != 0) {
+				// Farms and terraforming are placed through their own jobs, matching the legacy build menu below
 				List<IGroupItem> groups = entityRegistry.AllEntities
 					.Where(e => !e.IsAbstract)
+					.Where(e => e.Category is not ("Farm" or "Terraform"))
 					.GroupBy(e => e.Category)
 					.Select(g => (IGroupItem)new GenericGroupItem(
 						g.Key,

@@ -28,45 +28,39 @@ Last full review: 2026-09-28 (see [devlog](devlog/2026-09-28-initial-review.md))
 ## P1: Core loop broken
 
 ### Entity system (in-progress work; see [systems/entity.md](systems/entity.md))
-- **ENT-1 [C] Components added from JSON are all keyed as `IComponent`.**
-  - `Entity.AddComponent<TComponent>` keys the component by `typeof(TComponent)`.
-  - `JsonEntityLoader.BuildFromDef` calls it with a variable of static type `IComponent`, so every JSON component gets the same key.
-  - As a result, the second component throws `InvalidOperationException`, and `TryGet<BuildingComponent>()` etc. never find JSON components.
-  - Fix: key by `component.GetType()`.
-  - **Also observed at runtime:** the June 2026 Editor log (6000.4.5) shows `InvalidOperationException: Component IComponent is already registered on entity 1` from `Entity.AddComponent`.
-- **ENT-2 [C] There are two `MaterialRegistry` instances.**
-  - `ResourceServiceInstaller` registers `RegisterEntryPoint<MaterialRegistry>`, which VContainer constructs from `IEnumerable<Material>` with nothing registered. The June 2026 log has no resolve error, so it is almost certainly an **empty** registry.
-  - The real registry is built asynchronously in `MaterialProvider.Registry` (`IMaterialProvider`).
-  - `BlueprintBuilder` injects the DI one, so `materialRegistry.Get(...)` throws `KeyNotFoundException`.
-  - Fix: depend on `IMaterialProvider` (after `WhenReadyAsync`) and remove the stray registration.
-- **ENT-3 [C] Every entity-build placement throws.** `SelectionManager.OnSelectCanceled` hard-codes `materialId = "wood/plank"`, which fails twice:
-  - `MaterialRegistry` keys by bare id (`plank`), so the lookup misses.
-  - No `MaterialOptions` in `entities.json` allows it.
-
-  So `BlueprintBuilder.CreateBlueprint` throws for every entity-build placement. Material choice needs UI, or should default to `MaterialOptions.DefaultMaterialId`.
-- **ENT-4 [C] Entities never get visible views.**
-  - `EntityViewManager` is registered with `RegisterComponentOnNewGameObject`, but nothing resolves it. [S] So it is probably never created.
-  - Even if it were, `EntityRegistry.Create()` fires `OnEntityCreated` *before* `BuildFromDef` adds components.
-  - `EntityView.UpdateView()` only runs in `Initialize`, so views get no sprite or position, and nothing updates them afterwards.
+The order to fix these in, and the design decisions they depend on, are in [plans/entity-system.md](plans/entity-system.md).
 - **ENT-5 [C] Variations are never applied.**
   - `JsonEntity.Variations` are parsed but `JsonEntityLoader` never applies them.
   - Abstract entities are filtered out of the build menu (`UIActionsPanelPresenter.CreateBuildButtons`) and not expanded into their variations: `wall`, `fence`, `furnace`, `splitting_block`, `plant`.
   - So walls and fences can't be built through the entity path.
 - **ENT-6 [C] `entities.json` data is inconsistent:**
   - Ingredient ids mix three formats:
-    - legacy `EResource` names (`Wood`, `Snow`, `TreeSeed`, `Blueberry`)
-    - `class/id` paths (`wood/log`, `refined/mudbrick`)
+    - legacy `EResource` names (`Wood`, `Snow`, `TreeSeed`, `Blueberry`). Every base-recipe ingredient on a *non-abstract* entity uses these, and all of them exist in `EResource` (checked 2026-09-28).
+    - `class/id` paths (`wood/log`, `refined/mudbrick`), only in the `MaterialOptions` cost overrides of the abstract entities
     - materials that don't exist in `materials.json` (`mudbrick`, `brick`, `compacted_snow`, class `refined`)
-  - Every `sprite_path` is empty.
-  - `Assets/StreamingAssets/BaseGame/Entities/house.png` can't be loaded with `Resources.Load`, which is what `EntityView` and `JsonEntity.Icon` use.
+  - ~~Every `sprite_path` is empty.~~ Fixed 2026-09-28 (M1): each non-abstract entity points at its legacy sheet under `Assets/Resources/Sprites/Objects/<Name>/`.
+    - The abstract entities (`wall`, `fence`, `furnace`, `splitting_block`, `plant`) still have empty paths; their sprites live in per-variation sub-folders (M3).
+    - Only `anvil`, `basket`, `roof`, `torch`, `wooden_lamp`, `gin` and `splitting_log` use a `-base` sheet. The rest point at a `-bitmask` sheet and show its first sprite until ENT-13.
+  - `Assets/StreamingAssets/BaseGame/Entities/house.png` is unused (it can't be loaded through `Resources`). It was left in place.
 
-  Decide on one id scheme first; see MAT-1.
+  What's left is the id scheme; see decision D2 and MAT-1.
 - **ENT-7 [C] `EntityBuildJob` is incomplete:**
-  - The Addressables key `ui_icon_job_EntityBuild` doesn't exist; `JobRegistry.LoadIcon` logs an error.
+  - The Addressables key `ui_icon_job_EntityBuild` doesn't exist. Since 2026-09-28, `JobRegistry.LoadIcon` checks for the key first and logs a **warning** instead of an `InvalidKeyException`. The job has no icon until the entry is added in the Editor.
   - `OnJobFinished` only removes `BlueprintMarkerComponent`.
   - Cancelling a job leaves its entity behind.
   - `OccupiedTilesComponent` doesn't change tile walkability, light blocking or regions.
   - `RequiredResourcesComponent` (string ids) isn't bridged to `Job.RequiredResources` (legacy `Resource`), so colonists never haul materials to it.
+- **ENT-11 [C] `EntityBuildJob` does no real work.**
+  - It never fills `RequiredResources`, never calls `SetTimeToWork`, and never sets `Experience`, so it uses the definition default (`JobDefinition.TimeToWork` = 10) and costs nothing.
+  - It never sets its `JobPreviewObject` sprite. `JobDefinition.HasPreviewObject` is true, so the base `Job` constructor creates a preview showing the job icon. The icon is currently missing (ENT-7), so the preview is invisible and only the `EntityView` blueprint shows. Once the icon exists, the icon will draw over the blueprint. Decide in M2 whether to hide the preview for entity jobs.
+- **ENT-12 [C] Placement rules and tile state don't know about entities.**
+  - The selection conditions (`Buildable`, `NoSameLayerObject`, `NoSameLayerJobs` in `Assets/Code/Selection/SelectionConditions.cs`) only check legacy objects and jobs. Once an entity's build job is finished and removed, another entity can be placed on the same tile.
+  - Every `EntityBuildJob` uses layer 100, so a floor and an object can't both be blueprinted on one tile. Legacy uses `Definition.Layer + prefab.layer`.
+  - Only the anchor tile is checked, not the whole `BuildingComponent.GetFootprint`.
+  - Entities have no layer model. In legacy code, floors, objects and roofs share a tile by layer, and roofs aren't objects at all (`Tile.SetRoof`).
+  - `OccupiedTilesComponent` is never read: built entities don't change `walkable`/`buildable`/`blocksLight`/walk speed, and don't trigger lighting or region recalculation (`Tile.PostChangeObject` only looks at `ObjectInstance`s).
+- **ENT-13 [C] Entity rendering can't draw walls, fences or rotated objects.** `RenderingComponent` holds one `sprite_path`. Legacy objects use per-rotation sprites and bitmask (connected) sheets (`ObjectPrefab`, `-bitmask`), and `EntityView` has a rotation TODO.
+- **ENT-15 [C] No gameplay system can find entities.** Needs, hauling, crafting, lighting, farming and trade locate objects through legacy static registries (`Bed.Beds`, `Container.containers`, `CraftingObject.craftingObjectInstances`, `LightSource.lightSources`, `Farm.farms`, `TradingPost.tradingPosts`). Those registries are read in `SleepJob`, `ResourceManager`, `Colonist`, `Human`, `MineJob` and `DebugManager`, so a built entity bed, chest or furnace is invisible to all of them. `torch` and `wooden_lamp` have no light component at all (no `EEntityComponent` exists for one). The query side belongs in `EntityProvider` (ENT-8).
 
 ### Map generation ([systems/map.md](systems/map.md))
 - **MAP-1 [C] Seeds are never applied.** `Snowship.Random.Seed(uint)` is never called anywhere. The planet and colony seeds shown in the UI do nothing, and generation isn't reproducible.
@@ -116,7 +110,7 @@ Last full review: 2026-09-28 (see [devlog](devlog/2026-09-28-initial-review.md))
 - **FLOW-5 [C] All UI element components share one RectTransform.** `UIElementComponent.rectTransform` is `static`, so every component gets the first instance's RectTransform.
 - **FLOW-6 [C] Missing Addressables keys** (checked against `Assets/AddressableAssetsData/AssetGroups`):
   - `UI/UILoadColony`, `UI/UILoadSave`, `UI/Element/UILoadColonyElement` and `UI/Element/UILoadSaveElement` are missing, so the main-menu Load button fails.
-  - `ui_icon_job_EntityBuild` is missing too. Confirmed at runtime 2026-09-28: repeated Quick Start plays all log `InvalidKeyException: No Location found for Key=ui_icon_job_EntityBuild` and no other errors, so this is the only thing surfacing in the console right now (FLOW-7's race was not observed).
+  - `ui_icon_job_EntityBuild` is missing too. Before 2026-09-28 every Quick Start logged `InvalidKeyException: No Location found for Key=ui_icon_job_EntityBuild`. `JobRegistry.LoadIcon` now checks that a key exists and logs a warning instead, so missing job icons no longer show up as errors. The entry itself still needs adding in the Editor. FLOW-7's race was not observed.
 - **FLOW-7 [S] QuickStart may race resource loading.** `DebugManager.QuickStart` waits only for `TileManager.TilePrefab`, not for `ResourceManager.StartAsync`. That is where `TileType`, `Biome` and `ResourceVein` data are initialised, after an `await`, so `TileType.GetTileTypeByEnum` may return null during planet creation. It was not seen in the June 2026 log, so this is an ordering hazard rather than a known crash.
 
 ---
@@ -134,12 +128,7 @@ Last full review: 2026-09-28 (see [devlog](devlog/2026-09-28-initial-review.md))
   - New: `Material`, from `materials.json`.
   - Inventory, jobs, crafting, trade, farms and UI all still use `Resource`.
   - A migration plan and a bridge are needed.
-- **MAT-4 [C] Uncommitted `materials.json` edit replaced every metal's ore ingredient.**
-  - Each metal's `Craftable.materialsToCraft` ingredient (`bronze_ore`, `copper_ore`, `gold_ore`, …) was replaced with `fuels/anthracite`.
-  - It looks like an accidental bulk edit, possibly by the Materials/Entities JSON editor.
-  - Review with `git diff Assets/StreamingAssets/BaseGame/Data/materials.json` before committing, and check the editor for the cause.
-  - **Still uncommitted as of 2026-09-28** (deliberately left out of the commits that split up the rest of the working tree, see Resolved GIT-1). Either fix it and commit, or `git checkout -- Assets/StreamingAssets/BaseGame/Data/materials.json` to discard it.
-- **MAT-3 [C] `MaterialProvider.BuildRegistry` logs every material.** It calls `Debug.Log` once per material on every launch, which is noise.
+- **ENT-16 [C] Building stats are described twice.** `BuildingComponent` stores `Integrity`, `WalkSpeed` and `Flammability` as plain fields, while `EStat` has `Integrity`, `WalkSpeed` and `Flammability` for `StatService`/material modifiers. The wall's 7 variations only change `integrity`/`flammability` per material, and the wall also has a `MaterialOptions` with 7 per-material cost overrides: the same axis twice. Pick one mechanism (decision D3 in [plans/entity-system.md](plans/entity-system.md)).
 - **PERS-1 [C] The new persistence framework has nothing to save or load.**
   - The framework: `PersistenceManager`, `SaveRegistry`, `ISaveable`, `SaveContext`/`LoadContext`.
   - No `ISaveRootProvider` is registered.
@@ -221,3 +210,11 @@ Format: `- **ID** — fixed YYYY-MM-DD: summary (devlog link)`.
 - **BUILD-2** — fixed 2026-09-28: the only project code broken by 6.6 was `Assets/Editor/RecentAssetsWindow.cs`, which used `EditorApplication.hierarchyWindowItemOnGUI` and `EditorUtility.EntityIdToObject(int)`. It now uses `hierarchyWindowItemByEntityIdOnGUI` with an `EntityId` parameter. The Editor reports 0 errors and 0 warnings ([devlog](devlog/2026-09-28-unity-6.6-compile-fix.md)).
 - **TOOL-1** — fixed 2026-09-28: `com.unity.pipeline` 0.8.0-exp.1 was installed through the Package Manager, and `unity` is now on PATH. `tools/unity.sh status/recompile/command` connect to the live Editor ([devlog](devlog/2026-09-28-unity-6.6-compile-fix.md)).
 - **GIT-1** — fixed 2026-09-28: split the working tree into 6 commits (Unity upgrade; entity components/registry/view; job/selection/build-menu wiring; entity JSON editor inspectors; `entities.json` data; docs & tooling). `materials.json` (MAT-4) was deliberately left uncommitted pending review ([devlog](devlog/2026-09-28-commit-split.md)).
+- **MAT-4** — fixed 2026-09-28: the user reverted the uncommitted `materials.json` edit that had replaced every metal's ore ingredient with `fuels/anthracite`. The committed file keeps the ore ingredients (`iron_ore` etc.) and the wood material's id `wood` ([devlog](devlog/2026-09-28-entity-plan.md)). The cause (possibly the JSON editor) wasn't investigated.
+- **ENT-1** — fixed 2026-09-28: `Entity.AddComponent` keys components by `component.GetType()`, so components added through an `IComponent` reference (every JSON component) are found by `TryGet<Concrete>()` ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **ENT-2** — fixed 2026-09-28: the stray `RegisterEntryPoint<MaterialRegistry>` is gone from `ResourceServiceInstaller`. `BlueprintBuilder` depends on `IMaterialProvider` and reads `.Registry` when a blueprint is created ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **ENT-3** — fixed 2026-09-28: entities without `MaterialOptions` get no `MaterialComponent`. With `MaterialOptions`, a null material id resolves to `DefaultMaterialId`, falling back to the first material of `DefaultClassId`. `SelectionManager` passes null (no picker yet) ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **ENT-4** — fixed 2026-09-28: `EntityViewManager` is resolved from a build callback, so its GameObject exists (confirmed in Play mode; nothing had created it before). Entities are registered only once fully built. `EntityView` refreshes on `Entity.OnComponentsChanged` and draws blueprints at 50% alpha. It also had a bug where the pivot offset overwrote the tile position; that's fixed too ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **ENT-10** — fixed 2026-09-28: `JsonEntityLoader.BuildFromDef` no longer registers the entity; `BlueprintBuilder` calls `EntityRegistry.Add` last. `SelectionManager` creates the blueprint before the job and skips the tile (logging the exception) if it fails ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **ENT-14** — fixed 2026-09-28: the entity build menu hides the `Farm` and `Terraform` categories, like the legacy menu ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **MAT-3** — fixed 2026-09-28: removed the per-material `Debug.Log` from `MaterialProvider.BuildRegistry` ([devlog](devlog/2026-09-28-entity-m1.md)).

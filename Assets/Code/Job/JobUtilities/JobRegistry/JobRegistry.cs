@@ -8,6 +8,7 @@ using Snowship.NResource;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceLocations;
 using VContainer.Unity;
 
 namespace Snowship.NJob
@@ -87,7 +88,19 @@ namespace Snowship.NJob
 		}
 
 		private async UniTask<Sprite> LoadIcon(string jobName) {
-			AsyncOperationHandle<Sprite> jobIconOperationHandle = Addressables.LoadAssetAsync<Sprite>($"ui_icon_job_{jobName}");
+			string key = $"ui_icon_job_{jobName}";
+
+			// A missing icon shouldn't surface as an InvalidKeyException; the job still works without one
+			AsyncOperationHandle<IList<IResourceLocation>> locationsHandle = Addressables.LoadResourceLocationsAsync(key, typeof(Sprite));
+			IList<IResourceLocation> locations = await locationsHandle;
+			bool iconExists = locations is { Count: > 0 };
+			Addressables.Release(locationsHandle);
+			if (!iconExists) {
+				Debug.LogWarning($"No job icon found in Addressables with key {key}");
+				return null;
+			}
+
+			AsyncOperationHandle<Sprite> jobIconOperationHandle = Addressables.LoadAssetAsync<Sprite>(key);
 			jobIconOperationHandle.ReleaseHandleOnCompletion();
 			return await jobIconOperationHandle;
 		}
