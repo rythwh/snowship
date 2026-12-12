@@ -1,31 +1,37 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Snowship.NEntity
 {
 	public static class EntitySpriteLoader
 	{
-		private static readonly Dictionary<string, Sprite> spritesByPath = new();
+		private static readonly Dictionary<string, Sprite[]> sheetsByPath = new();
 
-		// Legacy object sheets are sliced into several sprites; until rotation/bitmask rendering exists (ENT-13) the first sprite is used
-		public static Sprite Load(string spritePath)
+		// The sliced sheet in Resources.LoadAll order, the same call (and so the same indices) legacy ObjectPrefab uses
+		public static IReadOnlyList<Sprite> LoadSheet(string spritePath)
 		{
 			if (string.IsNullOrEmpty(spritePath)) {
-				return null;
+				return Array.Empty<Sprite>();
 			}
 
-			if (spritesByPath.TryGetValue(spritePath, out Sprite sprite)) {
-				return sprite;
+			if (sheetsByPath.TryGetValue(spritePath, out Sprite[] sheet)) {
+				return sheet;
 			}
 
-			Sprite[] sprites = Resources.LoadAll<Sprite>(spritePath);
-			sprite = sprites.Length > 0 ? sprites[0] : null;
-			if (sprite == null) {
+			sheet = Resources.LoadAll<Sprite>(spritePath);
+			if (sheet.Length == 0) {
 				Debug.LogWarning($"No sprite found at Resources path '{spritePath}'");
 			}
 
-			spritesByPath[spritePath] = sprite;
-			return sprite;
+			sheetsByPath[spritePath] = sheet;
+			return sheet;
+		}
+
+		public static Sprite Load(string spritePath)
+		{
+			IReadOnlyList<Sprite> sheet = LoadSheet(spritePath);
+			return sheet.Count > 0 ? sheet[0] : null;
 		}
 	}
 }

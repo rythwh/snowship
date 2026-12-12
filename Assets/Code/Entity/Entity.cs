@@ -8,6 +8,8 @@ namespace Snowship.NEntity
 	public class Entity
 	{
 		public int Id { get; } = IdProvider<Entity>.Next();
+		// The JsonEntity id this entity was built from, e.g. "wall". Entities with the same definition connect visually.
+		public string DefinitionId { get; }
 
 		public IEnumerable<IComponent> Components => components;
 		public IEnumerable<IStatProvider> StatProviders => statProviders;
@@ -19,6 +21,11 @@ namespace Snowship.NEntity
 		private readonly List<ICostProvider> costProviders = new();
 
 		public event Action<Entity> OnComponentsChanged;
+
+		public Entity(string definitionId)
+		{
+			DefinitionId = definitionId;
+		}
 
 		public TComponent AddComponent<TComponent>(TComponent component) where TComponent : class, IComponent
 		{

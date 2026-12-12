@@ -17,6 +17,10 @@ f spawn-wood-chest; f place-torches; f unpause; f entity-status
 | `unpause.cs` | Unpause and speed up 3 steps |
 | `entity-status.cs` | Chest, colonists and entities at a glance |
 | `colonist-jobs.cs` | Hour and each colonist's job (for soak runs) |
-| `cancel-mid-haul.cs` | In a single frame: adds 2 Wood, runs one `AssignJobs` pass, cancels the assigned job with the Cancel tool, and reports chest reservations before and after. Also checks `NoBuiltEntity` on a built tile |
+| `cancel-mid-haul.cs` | In a single frame: adds 2 Wood, runs one `AssignJobs` pass, cancels the assigned job with the Cancel tool, and reports chest reservations before and after. Also checks `NoSameLayerEntity` on a built tile |
+| `spawn-wall-chest.cs` | Legacy wooden chest with 60 Wood and 30 Granite (enough for one wall ring) |
+| `place-wall-ring.cs` | 5×5 ring of wall blueprints (bottom side granite, rest wood) through the real placement code, on a square with walkable ground all round. Clears plants in the square first |
+| `open-wall-ring.cs` | After a ring is built: removes one wall the way a deconstruct would and mines one stone tile beside the colony, then reports the region merges, visibility and a path out of the ring |
+| `wall-status.cs` | Each wall (built/blueprint, material, integrity, tile flags, sprite) and whether the ring's inside is its own region |
 
-Written for the entity M2 check ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)). They reach private members by reflection, so they may need updating when the code changes.
+Written for the entity M2 ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)) and M3 ([devlog](../../docs/devlog/2026-12-12-entity-m3-walls.md)) checks. They reach private members by reflection, so they may need updating when the code changes.

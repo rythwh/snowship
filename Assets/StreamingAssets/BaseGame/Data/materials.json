@@ -342,7 +342,13 @@
     "weight": 750,
     "volume": 250,
     "value": 2,
-    "modifiers": [],
+    "modifiers": [
+      {
+        "stat": 3,
+        "operation": 1,
+        "value": 3.0
+      }
+    ],
     "traits": []
   },
   {
@@ -396,7 +402,7 @@
       {
         "stat": 3,
         "operation": 1,
-        "value": 2.0
+        "value": 4.0
       },
       {
         "stat": 4,
@@ -472,7 +478,13 @@
     "weight": 625,
     "volume": 250,
     "value": 2,
-    "modifiers": [],
+    "modifiers": [
+      {
+        "stat": 3,
+        "operation": 1,
+        "value": 2.0
+      }
+    ],
     "traits": []
   },
   {
@@ -511,6 +523,11 @@
         "stat": 0,
         "operation": 1,
         "value": 0.95
+      },
+      {
+        "stat": 4,
+        "operation": 0,
+        "value": 1
       }
     ],
     "traits": [
@@ -535,5 +552,65 @@
         }
       }
     ]
+  },
+  {
+    "id": "mudbrick",
+    "class": "refined",
+    "weight": 3150,
+    "volume": 1500,
+    "value": 15,
+    "modifiers": [
+      {
+        "stat": 3,
+        "operation": 1,
+        "value": 0.7
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "brick",
+    "class": "refined",
+    "weight": 3150,
+    "volume": 1500,
+    "value": 30,
+    "modifiers": [
+      {
+        "stat": 3,
+        "operation": 1,
+        "value": 2.5
+      },
+      {
+        "stat": 0,
+        "operation": 1,
+        "value": 2.0
+      }
+    ],
+    "traits": []
+  },
+  {
+    "id": "compacted_snow",
+    "class": "refined",
+    "weight": 50,
+    "volume": 250,
+    "value": 1,
+    "modifiers": [
+      {
+        "stat": 3,
+        "operation": 1,
+        "value": 0.5
+      },
+      {
+        "stat": 0,
+        "operation": 1,
+        "value": 4.0
+      },
+      {
+        "stat": 4,
+        "operation": 0,
+        "value": 1
+      }
+    ],
+    "traits": []
   }
 ]

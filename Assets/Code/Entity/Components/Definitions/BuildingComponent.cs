@@ -5,23 +5,29 @@ namespace Snowship.NEntity
 {
 	public class BuildingComponent : IComponent
 	{
+		// The same integers as the legacy ObjectPrefab.layer, so entities and legacy objects share a tile's layers
+		public const int RoofLayer = 0;
+		public const int FloorLayer = 1;
+		public const int ObjectLayer = 2;
+
 		public int Width { get; }
 		public int Height { get; }
-		public int Integrity { get; }
+		public int Layer { get; }
 		public bool BlocksLight { get; }
 		public bool Walkable { get; }
+		// Whether something can be built on top; the highest built layer decides the tile's buildable (legacy rule)
+		public bool Buildable { get; }
 		public float WalkSpeed { get; }
-		public float Flammability { get; }
 
-		public BuildingComponent(int width, int height, int integrity, bool blocksLight, bool walkable, float walkSpeed, float flammability)
+		public BuildingComponent(int width, int height, int layer, bool blocksLight, bool walkable, bool buildable, float walkSpeed)
 		{
 			Width = width;
 			Height = height;
-			Integrity = integrity;
+			Layer = layer;
 			BlocksLight = blocksLight;
 			Walkable = walkable;
+			Buildable = buildable;
 			WalkSpeed = walkSpeed;
-			Flammability = flammability;
 		}
 
 		public IEnumerable<Vector2Int> GetFootprint(int rotation)

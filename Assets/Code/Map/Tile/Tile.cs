@@ -59,9 +59,10 @@ namespace Snowship.NMap.NTile
 
 		public Dictionary<int, ObjectInstance> objectInstances = new();
 
-		// Built entities occupying this tile (blueprints aren't added). Managed through EntityTileService
-		private readonly List<Entity> entities = new();
-		public IReadOnlyList<Entity> Entities => entities;
+		// Entities on this tile, one per layer (BuildingComponent.Layer), blueprints included. Only built ones change
+		// walkable, buildable, light and walk speed. Written only through EntityTileService.
+		private readonly SortedDictionary<int, Entity> entitiesByLayer = new();
+		public IReadOnlyCollection<Entity> Entities => entitiesByLayer.Values;
 
 		public Plant plant;
 		public ObjectInstance Plant {
@@ -140,148 +141,9 @@ namespace Snowship.NMap.NTile
 		}
 
 		public void RedetermineRegion(TileType oldTileType) {
-			if (walkable != oldTileType.walkable) { // Difference in walkability
-				region?.tiles.Remove(this);
-				if (walkable && !oldTileType.walkable) { // Type is walkable, old type wasn't (e.g. stone mined, now ground)
-					HashSet<Region> surroundingRegions = new();
-					bool anyVisible = false;
-					foreach (Tile tile in SurroundingTiles[EGridConnectivity.FourWay]) {
-						if (tile is { visible: true, region: not null } && surroundingRegions.Add(tile.region)) {
-							anyVisible = true;
-						}
-					}
-					if (surroundingRegions.Count > 0) {
-						Region largestRegion = surroundingRegions.OrderByDescending(r => r.tiles.Count).FirstOrDefault();
-						ChangeRegion(largestRegion, false, false);
-						surroundingRegions.Remove(largestRegion);
-						foreach (Region surroundingRegion in surroundingRegions) {
-							if (surroundingRegion.Visible != anyVisible) {
-								surroundingRegion.SetVisible(anyVisible, false, true);
-							}
-							foreach (Tile tile in surroundingRegion.tiles) {
-								tile.ChangeRegion(largestRegion, false, false);
-							}
-							surroundingRegion.tiles.Clear();
-							GameManager.Get<IMapQuery>().Map.regions.Remove(surroundingRegion);
-						}
-						region.SetVisible(anyVisible, true, false);
-					} else {
-						ChangeRegion(new Region(tileType), false, false);
-					}
-				} else { // Type is not walkable, old type was walkable (e.g. was ground, now stone)
-					ChangeRegion(null, false, false);
-				}
+			if (walkable != oldTileType.walkable) {
+				map.UpdateRegionsAtTile(this);
 			}
-			/*
-			if (oldTileType.walkable != walkable && region != null) {
-				bool setParentTileRegion = false;
-				if (!oldTileType.walkable && walkable) { // If a non-walkable tile became a walkable tile (splits two non-walkable regions)
-					setParentTileRegion = true;
-
-					List<Tile> nonWalkableSurroundingTiles = new List<Tile>();
-					foreach (Tile tile in horizontalSurroundingTiles) {
-						if (tile != null && !tile.walkable) {
-							nonWalkableSurroundingTiles.Add(tile);
-						}
-					}
-					List<Tile> removeFromNonWalkableSurroundingTiles = new List<Tile>();
-					foreach (Tile tile in nonWalkableSurroundingTiles) {
-						if (!removeFromNonWalkableSurroundingTiles.Contains(tile)) {
-							int tileIndex = surroundingTiles.IndexOf(tile);
-							List<List<int>> orderedIndexesToCheckList = nonWalkableSurroundingTilesComparatorMap[tileIndex];
-							bool removedOppositeTile = false;
-							foreach (List<int> orderedIndexesToCheck in orderedIndexesToCheckList) {
-								if (surroundingTiles[orderedIndexesToCheck[0]] != null && !surroundingTiles[orderedIndexesToCheck[0]].walkable) {
-									if (nonWalkableSurroundingTiles.Contains(surroundingTiles[orderedIndexesToCheck[1]])) {
-										removeFromNonWalkableSurroundingTiles.Add(surroundingTiles[orderedIndexesToCheck[1]]);
-										if (!removedOppositeTile && surroundingTiles[orderedIndexesToCheck[2]] != null && !surroundingTiles[orderedIndexesToCheck[2]].walkable) {
-											if (nonWalkableSurroundingTiles.Contains(surroundingTiles[orderedIndexesToCheck[3]])) {
-												removeFromNonWalkableSurroundingTiles.Add(surroundingTiles[orderedIndexesToCheck[3]]);
-												removedOppositeTile = true;
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-					foreach (Tile tile in removeFromNonWalkableSurroundingTiles) {
-						nonWalkableSurroundingTiles.Remove(tile);
-					}
-					if (nonWalkableSurroundingTiles.Count > 1) {
-						Debug.Log("Independent tiles");
-						Map.Region oldRegion = region;
-						oldRegion.tiles.Clear();
-						map.regions.Remove(oldRegion);
-						List<List<Tile>> nonWalkableTileGroups = new List<List<Tile>>();
-						foreach (Tile nonWalkableTile in nonWalkableSurroundingTiles) {
-							Tile currentTile = nonWalkableTile;
-							List<Tile> frontier = new List<Tile>() { currentTile };
-							List<Tile> checkedTiles = new List<Tile>() { currentTile };
-							List<Tile> nonWalkableTiles = new List<Tile>();
-							bool addGroup = true;
-							while (frontier.Count > 0) {
-								currentTile = frontier[0];
-								if (nonWalkableTileGroups.Find(group => group.Contains(currentTile)) != null) {
-									Debug.Log("Separate tiles part of the same group");
-									addGroup = false;
-									break;
-								}
-								frontier.RemoveAt(0);
-								nonWalkableTiles.Add(currentTile);
-								foreach (Tile nTile in currentTile.SurroundingTiles[EGridConnectivity.FourWay]) {
-									if (nTile != null && !checkedTiles.Contains(nTile) && !nTile.walkable) {
-										frontier.Add(nTile);
-										checkedTiles.Add(nTile);
-									}
-								}
-							}
-							if (addGroup) {
-								nonWalkableTileGroups.Add(nonWalkableTiles);
-							}
-						}
-						foreach (List<Tile> nonWalkableTileGroup in nonWalkableTileGroups) {
-							Map.Region groupRegion = new Map.Region(nonWalkableTileGroup[0].tileType, map.largestCurrentRegionId);
-							map.largestCurrentRegionId += 1;
-							foreach (Tile tile in nonWalkableTileGroup) {
-								tile.ChangeRegion(groupRegion, false, false);
-							}
-							map.regions.Add(groupRegion);
-						}
-					}
-				}
-				if (setParentTileRegion || (oldTileType.walkable && !walkable)) { // If a walkable tile became a non-walkable tile (add non-walkable tile to nearby non-walkable region if exists, if not create it)
-					List<Map.Region> similarRegions = new List<Map.Region>();
-					foreach (Tile tile in horizontalSurroundingTiles) {
-						if (tile != null && tile.region != null && tile.walkable == walkable) {
-							if (tile.region != region) {
-								similarRegions.Add(tile.region);
-							}
-						}
-					}
-					if (similarRegions.Count == 0) {
-						region.tiles.Remove(this);
-						ChangeRegion(new Map.Region(tileType, map.largestCurrentRegionId), false, false);
-						map.largestCurrentRegionId += 1;
-					} else if (similarRegions.Count == 1) {
-						region.tiles.Remove(this);
-						ChangeRegion(similarRegions[0], false, false);
-					} else {
-						region.tiles.Remove(this);
-						ChangeRegion(similarRegions.OrderByDescending(similarRegion => similarRegion.tiles.Count).ToList()[0], false, false);
-						foreach (Map.Region similarRegion in similarRegions) {
-							if (similarRegion != region) {
-								foreach (Tile tile in similarRegion.tiles) {
-									tile.ChangeRegion(region, false, false);
-								}
-								similarRegion.tiles.Clear();
-								map.regions.Remove(similarRegion);
-							}
-						}
-					}
-				}
-			}
-			*/
 		}
 
 		public void ChangeRegion(Region region, bool changeTileTypeToRegionType, bool bitmask) {
@@ -342,70 +204,74 @@ namespace Snowship.NMap.NTile
 		}
 
 		public void PostChangeObject() {
+			bool wasWalkable = walkable;
+			bool blockedLight = blocksLight;
+
 			walkable = tileType.walkable;
 			buildable = tileType.buildable;
 			blocksLight = tileType.blocksLight;
 
-			bool recalculatedLighting = false;
-			bool recalculatedRegion = false;
-
-			foreach (KeyValuePair<int, ObjectInstance> layerToObjectInstance in objectInstances) {
-				if (layerToObjectInstance.Value != null) {
-
-					// Object Instances are iterated from lowest layer to highest layer (sorted in AddObjectInstaceToLayer),
-					// therefore, the highest layer is the buildable value that should be applied
-					buildable = layerToObjectInstance.Value.prefab.buildable;
-
-					if (!recalculatedLighting && layerToObjectInstance.Value.prefab.blocksLight) {
-						blocksLight = true;
-						map.RecalculateLighting(new List<Tile>() { this }, true);
-
-						recalculatedLighting = true;
-					}
-
-					if (!recalculatedRegion && !layerToObjectInstance.Value.prefab.walkable) {
-						walkable = false;
-						map.RecalculateRegionsAtTile(this);
-
-						recalculatedRegion = true;
-					}
-				}
-			}
-
-			foreach (Entity entity in entities) {
-				if (!entity.TryGet(out BuildingComponent building)) {
+			// Lowest layer to highest, so the highest object decides buildable (MAP-8)
+			foreach (KeyValuePair<int, ObjectInstance> layerToObjectInstance in objectInstances.OrderBy(kvp => kvp.Key)) {
+				ObjectInstance objectInstance = layerToObjectInstance.Value;
+				if (objectInstance == null) {
 					continue;
 				}
+				buildable = objectInstance.prefab.buildable;
+				blocksLight |= objectInstance.prefab.blocksLight;
+				walkable &= objectInstance.prefab.walkable;
+			}
 
-				if (!recalculatedLighting && building.BlocksLight) {
-					blocksLight = true;
-					map.RecalculateLighting(new List<Tile>() { this }, true);
-
-					recalculatedLighting = true;
+			int highestObjectLayer = objectInstances.Where(kvp => kvp.Value != null).Select(kvp => kvp.Key).DefaultIfEmpty(int.MinValue).Max();
+			foreach ((int layer, Entity entity) in entitiesByLayer) {
+				if (!TryGetBuiltBuilding(entity, out BuildingComponent building)) {
+					continue;
 				}
-
-				if (!recalculatedRegion && !building.Walkable) {
-					walkable = false;
-					map.RecalculateRegionsAtTile(this);
-
-					recalculatedRegion = true;
+				if (layer > highestObjectLayer) {
+					buildable = building.Buildable;
 				}
+				blocksLight |= building.BlocksLight;
+				walkable &= building.Walkable;
+			}
+
+			if (blocksLight != blockedLight) {
+				map.RecalculateLighting(new List<Tile>() { this }, true);
+			}
+			if (walkable != wasWalkable) {
+				map.UpdateRegionsAtTile(this);
 			}
 			SetWalkSpeed();
 		}
 
-		public void AddEntity(Entity entity) {
-			if (entities.Contains(entity)) {
+		public Entity GetEntityAtLayer(int layer) {
+			return entitiesByLayer.GetValueOrDefault(layer);
+		}
+
+		public void AddEntity(Entity entity, int layer) {
+			if (entitiesByLayer.TryGetValue(layer, out Entity existing)) {
+				if (existing != entity) {
+					Debug.LogError($"Trying to add entity {entity.Id} at layer {layer} where entity {existing.Id} already is, at {PositionGrid}");
+				}
 				return;
 			}
-			entities.Add(entity);
+			entitiesByLayer.Add(layer, entity);
 			PostChangeObject();
 		}
 
 		public void RemoveEntity(Entity entity) {
-			if (entities.Remove(entity)) {
-				PostChangeObject();
+			foreach ((int layer, Entity layerEntity) in entitiesByLayer) {
+				if (layerEntity == entity) {
+					entitiesByLayer.Remove(layer);
+					PostChangeObject();
+					return;
+				}
 			}
+		}
+
+		// Blueprints sit on a tile's layer but don't change the tile until they're built
+		private static bool TryGetBuiltBuilding(Entity entity, out BuildingComponent building) {
+			building = null;
+			return !entity.TryGet(out BlueprintMarkerComponent _) && entity.TryGet(out building);
 		}
 
 		private void AddObjectInstanceToLayer(ObjectInstance instance, int layer) {
@@ -422,7 +288,6 @@ namespace Snowship.NMap.NTile
 			} else { // If the layer does not exist
 				objectInstances.Add(layer, instance);
 			}
-			objectInstances.OrderBy(kvp => kvp.Key); // Sorted from lowest layer to highest layer for iterating
 		}
 
 		public void RemoveObjectAtLayer(int layer) {
@@ -495,8 +360,8 @@ namespace Snowship.NMap.NTile
 				walkSpeed = lowestWalkSpeedObject.prefab.walkSpeed;
 			}
 			float? lowestBuildingWalkSpeed = null;
-			foreach (Entity entity in entities) {
-				if (entity.TryGet(out BuildingComponent building)) {
+			foreach (Entity entity in entitiesByLayer.Values) {
+				if (TryGetBuiltBuilding(entity, out BuildingComponent building)) {
 					lowestBuildingWalkSpeed = Mathf.Min(lowestBuildingWalkSpeed ?? float.MaxValue, building.WalkSpeed);
 				}
 			}

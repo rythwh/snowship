@@ -32,11 +32,11 @@ namespace Snowship.NEditor
 				(component, args, materials) => {
 					JsonEditorUtilities.IntField("width", component.Data, args, 1);
 					JsonEditorUtilities.IntField("height", component.Data, args, 1);
-					JsonEditorUtilities.IntField("integrity", component.Data, args, 100);
+					JsonEditorUtilities.IntField("layer", component.Data, args, 2);
 					JsonEditorUtilities.BoolField("blocks_light", component.Data, args, false);
 					JsonEditorUtilities.BoolField("walkable", component.Data, args, true);
+					JsonEditorUtilities.BoolField("buildable", component.Data, args, true);
 					JsonEditorUtilities.FloatField("walk_speed", component.Data, args, 1f);
-					JsonEditorUtilities.FloatField("flammability", component.Data, args, 0f);
 				}
 			}, {
 				EEntityComponent.Bed,
@@ -70,12 +70,45 @@ namespace Snowship.NEditor
 			}, {
 				EEntityComponent.Rendering,
 				(component, args, materials) => {
+					DrawSpriteModeField(component, args);
 					JsonEditorUtilities.StringField("sprite_path", component.Data, null, args);
+					DrawMaterialSpritePaths(component);
 					JsonEditorUtilities.FloatField("pivot_x", component.Data, args, 0.5f);
 					JsonEditorUtilities.FloatField("pivot_y", component.Data, args, 0.5f);
 				}
 			}
 		};
+
+		// Stored as a lowercase name ("single", "rotations", "connected"), as RenderingFactory reads it
+		private static void DrawSpriteModeField(JsonEntityComponent component, JsonArgs args)
+		{
+			string modeName = args.GetStringOrDefault("sprite_mode", nameof(ESpriteMode.Single));
+			if (!Enum.TryParse(modeName, true, out ESpriteMode mode)) {
+				mode = ESpriteMode.Single;
+			}
+			ESpriteMode newMode = (ESpriteMode)EditorGUILayout.EnumPopup("sprite_mode", mode);
+			if (newMode != mode) {
+				component.Data["sprite_mode"] = newMode.ToString().ToLowerInvariant();
+			}
+		}
+
+		// Edits the existing material -> sheet paths; add or remove materials in the JSON file
+		private static void DrawMaterialSpritePaths(JsonEntityComponent component)
+		{
+			if (component.Data["material_sprite_paths"] is not JObject paths || paths.Count == 0) {
+				return;
+			}
+			EditorGUILayout.LabelField("material_sprite_paths");
+			EditorGUI.indentLevel++;
+			foreach (JProperty property in paths.Properties().ToList()) {
+				string path = property.Value.ToString();
+				string newPath = EditorGUILayout.TextField(property.Name, path, JsonEditorStyles.TextFieldStyle);
+				if (newPath != path) {
+					paths[property.Name] = newPath;
+				}
+			}
+			EditorGUI.indentLevel--;
+		}
 
 		private static void DrawBaseStatsEditor(JsonEntityComponent component, JsonArgs args)
 		{

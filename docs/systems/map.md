@@ -21,7 +21,7 @@
 | `Assets/Code/Map/Runtime/MapRuntime.Lighting.cs` | Day/night colour, per-hour raycast shadows, `RemoveTileBrightnessEffect` |
 | `Assets/Code/Map/Runtime/MapRuntime.Rendering.cs` | Bitmask autotiling (`BitSum`, `RedrawTile(s)`, `bitmaskMap` 256→47 sprites) |
 | `Assets/Code/Map/Runtime/MapRuntime.Visibility.cs` | Picks visible square region blocks around the camera; only those get lighting updates |
-| `Assets/Code/Map/Runtime/MapRuntime.Regions.cs` | Incremental region splitting (unfinished, MAP-9) |
+| `Assets/Code/Map/Runtime/MapRuntime.Regions.cs` | Runtime region split and merge when a tile's walkability changes (`UpdateRegionsAtTile`) |
 | `Assets/Code/Map/MapSaveable.cs` | `ISaveable` stub (PERS-1) |
 
 ## Generation pipeline (`MapGenerator.CreateMap`)
@@ -55,7 +55,15 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
   - With `bitmask` set, it redraws itself and its neighbours; with `redetermineRegion` set, it updates regions.
 - **Objects on tiles.**
   - Stored in `Tile.objectInstances[layer]`: layer 2 is plants, and the rest come from `ObjectPrefab.layer`.
-  - `PostChangeObject()` recomputes walkable/buildable/blocksLight and triggers lighting and region recalculation.
+  - Built entities sit in their own per-layer slots on the tile (see [entity.md](entity.md)) and are folded in the same way.
+  - `PostChangeObject()` recomputes walkable/buildable/blocksLight, going up the layers so the highest layer decides `buildable`.
+  - It recalculates lighting only when `blocksLight` changed, and regions only when `walkable` changed (either direction).
+- **Regions at runtime** (`MapRuntime.Regions.cs`, `Map.UpdateRegionsAtTile`). Used by both object changes and `Tile.RedetermineRegion` (terrain, e.g. mining).
+  - A region is a 4-way connected set of walkable tiles; unwalkable tiles have `region == null`. Pathing never cuts corners beside an unwalkable tile, so 4-way matches what colonists can reach.
+  - **Becoming unwalkable:** the tile leaves its region. Flood fills grow from each walkable neighbour in turn and join when they meet; any fill that stops on its own is a cut-off part and gets a new `Region`. The work is proportional to the smaller side.
+  - **Becoming walkable:** the tile joins its neighbours' regions, which merge into the largest. A hidden neighbour region next to a visible one is revealed (breaking into a cave).
+  - Tile visibility is per tile (`Tile.visible`); `Region.Visible` is never initialised (MAP-13), so don't rely on it.
+  - Region blocks are not updated (MAP-14).
 - **Lighting.**
   - `TimeManager.OnTimeChanged` → `Map.OnTimeChanged`, which re-colours the visible region blocks every 10 game minutes.
   - Shadows are precomputed for each of the 24 hours (`brightnessAtHour`, `shadowsFrom`/`shadowsTo`).
@@ -71,4 +79,4 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
 - The lighting caches in `MapGenerator.Lighting.cs` are static (MAP-4).
 
 ## Open issues
-MAP-1 to MAP-12, FOG-1, PERF-2, PERF-3, PERS-1. See [issues.md](../issues.md).
+MAP-1 to MAP-7, MAP-10 to MAP-14, FOG-1, PERF-2, PERF-3, PERS-1. Fixed 2026-12-12: MAP-8, MAP-9 ([devlog](../devlog/2026-12-12-entity-m3-walls.md)). See [issues.md](../issues.md).

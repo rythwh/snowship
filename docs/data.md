@@ -9,7 +9,7 @@ Read with `File.ReadAllText` from `Application.streamingAssetsPath` (desktop onl
 | File | Loaded by | Model | Notes |
 |---|---|---|---|
 | `Assets/StreamingAssets/BaseGame/Data/entities.json` | `JsonEntityService` (constructor) → `JsonEntityRegistry` | `JsonEntity` → `Entity` via `JsonEntityLoader` | 27 entity defs. `components[].type` is the **integer** value of `EEntityComponent`. Edited with *Snowship → Entities JSON Editor*. Data problems: ENT-6. |
-| `Assets/StreamingAssets/BaseGame/Data/materials.json` | `MaterialProvider.StartAsync` → `MaterialRegistry` | `JsonMaterial` → `Material` | 41 materials in classes fuels/metals/nature/ores/stone/wood. `traits[].type` is the **integer** `ETrait`; stat modifiers use integer `EStat`/`EStatOperation`. Edited with *Snowship → Materials JSON Editor*. |
+| `Assets/StreamingAssets/BaseGame/Data/materials.json` | `MaterialProvider.StartAsync` → `MaterialRegistry` | `JsonMaterial` → `Material` | 44 materials in classes fuels/metals/nature/ores/refined/stone/wood (`refined`: mudbrick, brick, compacted_snow, added 2026-12-12 for walls and furnaces). `traits[].type` is the **integer** `ETrait`; stat modifiers use integer `EStat`/`EStatOperation`. Edited with *Snowship → Materials JSON Editor*. |
 | `Assets/StreamingAssets/BaseGame/Data/location_names.json` | *nothing yet* | — | Duplicate of `names-locations.txt`, awaiting migration. |
 | `Assets/StreamingAssets/BaseGame/Entities/house.png` | *nothing* | — | Can't be loaded with `Resources.Load` (ENT-6). |
 

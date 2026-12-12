@@ -15,6 +15,13 @@ namespace Snowship.NEntity
 			typeof(AttachedToEntityComponent)
 		};
 
+		private readonly EntityTileService entityTileService;
+
+		public LocationService(EntityTileService entityTileService)
+		{
+			this.entityTileService = entityTileService;
+		}
+
 		public bool TryGetLocation(Entity entity, out ILocation location)
 		{
 			foreach (Type locationType in locationTypes) {
@@ -31,6 +38,7 @@ namespace Snowship.NEntity
 
 		public void RemoveAnyLocation(Entity entity)
 		{
+			entityTileService.Remove(entity);
 			foreach (Type locationType in locationTypes) {
 				entity.Remove(locationType);
 			}
@@ -41,6 +49,7 @@ namespace Snowship.NEntity
 		{
 			WorldLocationComponent worldLocation;
 			if (entity.TryGet(out worldLocation)) {
+				entityTileService.Remove(entity);
 				worldLocation.Set(tile, rotation);
 			} else {
 				RemoveAnyLocation(entity);
@@ -58,6 +67,7 @@ namespace Snowship.NEntity
 
 				entity.Remove<OccupiedTilesComponent>();
 				entity.AddComponent(new OccupiedTilesComponent(occupied));
+				entityTileService.Place(entity);
 			}
 
 			return worldLocation;

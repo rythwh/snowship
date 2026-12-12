@@ -27,7 +27,7 @@ namespace Snowship.NEntity
 		// The entity is not registered; the caller adds it to EntityRegistry once it is fully built
 		public Entity BuildFromDef(JsonEntity jsonEntity)
 		{
-			Entity entity = new();
+			Entity entity = new(jsonEntity.Id);
 
 			foreach (JsonEntityComponent jsonComponent in jsonEntity.Components) {
 				if (!this.jsonComponentFactoryRegistry.TryGet(jsonComponent.Type, out IJsonComponentFactory jsonComponentFactory)) {

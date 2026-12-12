@@ -140,9 +140,9 @@ namespace Snowship.NSelection
 			return !SameLayerObject(tile, layer);
 		}
 
-		// TODO Compare layers once entities have them (ENT-12, M3)
-		public static bool NoBuiltEntity(Tile tile, int _) {
-			return tile.Entities.Count == 0;
+		// Built entities and blueprints both count
+		public static bool NoSameLayerEntity(Tile tile, int layer) {
+			return tile.GetEntityAtLayer(layer) == null;
 		}
 
 		public static bool HasJob(Tile tile, int _) {

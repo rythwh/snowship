@@ -11,12 +11,14 @@ var release = typeof(Snowship.NSelection.SelectionManager).GetMethod("OnSelectCa
 var ctx = new object[] { default(UnityEngine.InputSystem.InputAction.CallbackContext) };
 
 var torch = Snowship.GameManager.Get<Snowship.NEntity.JsonEntityRegistry>().Get("torch");
-sel.SetSelectedJob<Snowship.NJob.EntityBuildJob, Snowship.NJob.EntityBuildJobDefinition>(new Snowship.NJob.EntityBuildJobParams(torch));
+var torchParams = new Snowship.NJob.EntityBuildJobParams(torch);
+sel.SetSelectedJob<Snowship.NJob.EntityBuildJob, Snowship.NJob.EntityBuildJobDefinition>(torchParams);
 var def = jr.GetJobDefinition(typeof(Snowship.NJob.EntityBuildJobDefinition));
 var candidates = new System.Collections.Generic.List<Snowship.NMap.NTile.Tile>();
 foreach (var t in map.tiles) {
 	if (t.region != joni.Tile.region) continue;
-	bool ok = true; foreach (var c in def.SelectionConditions) if (!c(t, def.Layer)) { ok = false; break; }
+	// Entity placement rules live in the params (layer and footprint), not the definition
+	bool ok = true; foreach (var c in torchParams.SelectionConditions) if (!c(t, def.Layer)) { ok = false; break; }
 	if (ok) candidates.Add(t);
 }
 candidates.Sort((a, b) => UnityEngine.Vector2.Distance(a.PositionGrid, joni.Tile.PositionGrid).CompareTo(UnityEngine.Vector2.Distance(b.PositionGrid, joni.Tile.PositionGrid)));

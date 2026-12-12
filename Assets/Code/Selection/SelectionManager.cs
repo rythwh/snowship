@@ -209,12 +209,16 @@ namespace Snowship.NSelection
 		}
 
 		private void CreateJobAtTile(Tile tile) {
+			// Checked again because a job created earlier in the same drag (e.g. a 2-tile footprint) may now overlap
+			if (!(selectedJobParams?.SelectionConditions?.All(condition => condition(tile, selectedJobDefinition.Layer)) ?? true)) {
+				return;
+			}
+
 			Entity entity = null;
 			IJob job = null;
 			try {
 				if (selectedJobParams is EntityBuildJobParams entityParams) {
-					// TODO Pass the material chosen in the build menu once there is a material picker
-					entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, null, tile, entityParams.Rotation);
+					entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, entityParams.MaterialId, tile, entityParams.Rotation);
 				}
 
 				if (selectedJobParams == null) {
@@ -292,7 +296,7 @@ namespace Snowship.NSelection
 				return;
 			}
 
-			selectionArea = GetSelectionArea(selectedJobDefinition);
+			selectionArea = GetSelectionArea(selectedJobDefinition, selectedJobParams);
 
 			SetSelectionIndicators(selectedJobParams);
 		}

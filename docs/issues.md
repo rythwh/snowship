@@ -31,30 +31,14 @@ Last full review: 2026-09-28 (see [devlog](devlog/2026-09-28-initial-review.md))
 The order to fix these in, and the design decisions they depend on, are in [plans/entity-system.md](plans/entity-system.md).
 - **ENT-5 [C] Variations are never applied.**
   - `JsonEntity.Variations` are parsed but `JsonEntityLoader` never applies them.
-  - Abstract entities are filtered out of the build menu (`UIActionsPanelPresenter.CreateBuildButtons`) and not expanded into their variations: `wall`, `fence`, `furnace`, `splitting_block`, `plant`.
-  - So walls and fences can't be built through the entity path.
-- **ENT-6 [C] `entities.json` data is inconsistent:**
-  - Ingredient ids mix three formats:
-    - legacy `EResource` names (`Wood`, `Snow`, `TreeSeed`, `Blueberry`). Every base-recipe ingredient on a *non-abstract* entity uses these, and all of them exist in `EResource` (checked 2026-09-28).
-    - `class/id` paths (`wood/log`, `refined/mudbrick`), only in the `MaterialOptions` cost overrides of the abstract entities
-    - materials that don't exist in `materials.json` (`mudbrick`, `brick`, `compacted_snow`, class `refined`)
-  - ~~Every `sprite_path` is empty.~~ Fixed 2026-09-28 (M1): each non-abstract entity points at its legacy sheet under `Assets/Resources/Sprites/Objects/<Name>/`.
-    - The abstract entities (`wall`, `fence`, `furnace`, `splitting_block`, `plant`) still have empty paths; their sprites live in per-variation sub-folders (M3).
-    - Only `anvil`, `basket`, `roof`, `torch`, `wooden_lamp`, `gin` and `splitting_log` use a `-base` sheet. The rest point at a `-bitmask` sheet and show its first sprite until ENT-13.
-  - `Assets/StreamingAssets/BaseGame/Entities/house.png` is unused (it can't be loaded through `Resources`). It was left in place.
-
-  What's left is the id scheme; see decision D2 and MAT-1.
-- **ENT-12 [C] Placement rules and tile state only partly know about entities.**
-  - *Partly fixed 2026-09-29 (M2):*
-    - Built entities are added to their tiles through `EntityTileService`, and `Tile.PostChangeObject`/`SetWalkSpeed` fold in their `BuildingComponent` (walkable, blocks light, walk speed).
-    - `SelectionConditions.NoBuiltEntity` stops another entity being placed on a built one.
-  - Still open:
-    - Entity jobs never collide with legacy objects on other layers. A torch blueprint was placed on a legacy chest's tile in testing.
-  - Every `EntityBuildJob` uses layer 100, so a floor and an object can't both be blueprinted on one tile. Legacy uses `Definition.Layer + prefab.layer`.
-  - Only the anchor tile is checked, not the whole `BuildingComponent.GetFootprint`.
-  - Entities have no layer model. In legacy code, floors, objects and roofs share a tile by layer, and roofs aren't objects at all (`Tile.SetRoof`).
-  - Entities don't set `buildable`. Making a tile unwalkable still relies on the broken region split (MAP-9), exactly as for legacy walls.
-- **ENT-13 [C] Entity rendering can't draw walls, fences or rotated objects.** `RenderingComponent` holds one `sprite_path`. Legacy objects use per-rotation sprites and bitmask (connected) sheets (`ObjectPrefab`, `-bitmask`), and `EntityView` has a rotation TODO.
+  - Since D3 (2026-12-12), per-material differences use `MaterialOptions` plus material modifiers, so only `plant` still has real variations (tree, bush, cactus, apple tree, blueberry bush). The wall, fence, furnace and splitting-block variations were removed.
+  - `fence`, `furnace`, `splitting_block` and `plant` are still abstract, so the build menu leaves them out. `furnace`, `splitting_block` and `plant` also have empty `sprite_path`s.
+- **ENT-17 [C] Entity placement uses one rule set for every entity.** `EntityBuildJobParams` checks walkable, buildable, no plant, and a free layer (objects, entities, jobs) over the whole footprint. The legacy per-object `SelectionModifiers` aren't ported:
+  - The wooden dock can't go on coastal water.
+  - Fences aren't treated as walkable for placement (`WalkableIncludingFences` only looks at legacy fences).
+  - Walls use a full-area drag, not the legacy `Outline`.
+  - The `roof` entity is a layer-0 entity. It doesn't call `Tile.SetRoof`, so it has no roof effect (decision D4 keeps roofs on `Tile.SetRoof` for now). Its data said `walkable: false`, unlike the legacy Roof; that was fixed 2026-12-12, because with layers a roof over a floor would have blocked the tile and split its region.
+  - `gin` (2x1) doesn't rotate. Legacy rotated it with its `-bitmask` sheet, but rotating a multi-tile sprite wasn't worked out.
 - **ENT-15 [C] No gameplay system can find entities.** Needs, hauling, crafting, lighting, farming and trade locate objects through legacy static registries (`Bed.Beds`, `Container.containers`, `CraftingObject.craftingObjectInstances`, `LightSource.lightSources`, `Farm.farms`, `TradingPost.tradingPosts`). Those registries are read in `SleepJob`, `ResourceManager`, `Colonist`, `Human`, `MineJob` and `DebugManager`, so a built entity bed, chest or furnace is invisible to all of them. `torch` and `wooden_lamp` have no light component at all (no `EEntityComponent` exists for one). The query side belongs in `EntityProvider` (ENT-8).
 
 ### Map generation ([systems/map.md](systems/map.md))
@@ -69,8 +53,6 @@ The order to fix these in, and the design decisions they depend on, are in [plan
 - **MAP-5 [C] Resource veins remove the wrong tile.** `PlaceResourceVeins` picks `frontier.RandomElement()` and then calls `frontier.RemoveAt(0)`, which removes a different tile. Vein shapes and sizes come out wrong.
 - **MAP-6 [C] River start points aren't spread out.** `CreateRivers` adds `startTile` instead of `otherStartTile` to `removeTiles`, so nearby start candidates are never removed.
 - **MAP-7 [C] `SetBiomes` doesn't stop at the first match.** The last matching range wins, and `SetBiome`/`SetPlant` can run several times per tile, creating and destroying plant GameObjects each time.
-- **MAP-8 [C] Object layers are never sorted.** In `Tile.AddObjectInstanceToLayer`, the result of `objectInstances.OrderBy(...)` is thrown away. `PostChangeObject` assumes lowest-to-highest layer order when it picks the final `buildable` value.
-- **MAP-9 [C] Regions aren't split when a wall divides one.** `Map.RecalculateRegionsAtTile` (`MapRuntime.Regions.cs`) ends in `// TODO Fix`. Regions go wrong after building walls, which breaks pathing checks, job region filtering and visibility.
 
 ### Jobs ([systems/jobs.md](systems/jobs.md))
 - **JOB-6 [C] The region filter in `JobManager.AssignJobs` is wrong.**
@@ -94,6 +76,7 @@ The order to fix these in, and the design decisions they depend on, are in [plan
   - `UI/UILoadColony`, `UI/UILoadSave`, `UI/Element/UILoadColonyElement` and `UI/Element/UILoadSaveElement` are missing, so the main-menu Load button fails.
   - `ui_icon_job_EntityBuild` is missing too. Before 2026-09-28 every Quick Start logged `InvalidKeyException: No Location found for Key=ui_icon_job_EntityBuild`. `JobRegistry.LoadIcon` now checks that a key exists and logs a warning instead, so missing job icons no longer show up as errors. The entry itself still needs adding in the Editor. FLOW-7's race was not observed.
 - **FLOW-7 [S] QuickStart may race resource loading.** `DebugManager.QuickStart` waits only for `TileManager.TilePrefab`, not for `ResourceManager.StartAsync`. That is where `TileType`, `Biome` and `ResourceVein` data are initialised, after an `await`, so `TileType.GetTileTypeByEnum` may return null during planet creation. It was not seen in the June 2026 log, so this is an ordering hazard rather than a known crash.
+- **FLOW-10 [C] Opening the same UI view twice at once throws.** `UIConfig.GetViewPrefab` checks `UIManager.CachedComponents`, awaits the Addressables load, then calls `CachedComponents.Add`. A second open started during the await fails with "An item with the same key has already been added". Seen once on Quick Start (2026-12-12): `UISimulationPresenter.OnHumanSelected` opened `UIHumanInfoPanel` twice.
 
 ---
 
@@ -110,7 +93,7 @@ The order to fix these in, and the design decisions they depend on, are in [plan
   - New: `Material`, from `materials.json`.
   - Inventory, jobs, crafting, trade, farms and UI all still use `Resource`.
   - A migration plan and a bridge are needed.
-- **ENT-16 [C] Building stats are described twice.** `BuildingComponent` stores `Integrity`, `WalkSpeed` and `Flammability` as plain fields, while `EStat` has `Integrity`, `WalkSpeed` and `Flammability` for `StatService`/material modifiers. The wall's 7 variations only change `integrity`/`flammability` per material, and the wall also has a `MaterialOptions` with 7 per-material cost overrides: the same axis twice. Pick one mechanism (decision D3 in [plans/entity-system.md](plans/entity-system.md)).
+- **JOB-13 [C] A job cut off by new walls is never done.** When walls seal off a tile, a job or blueprint on it sits in its own region that no colonist can reach, so it is never done (with JOB-6, a colonist may still try for it and fail to find a path). Legacy builds behave the same. Seen 2026-12-12: a wall-ring corner whose outer neighbours were stone was sealed by the two walls beside it. Placement could refuse it, or the player could be shown it.
 - **PERS-1 [C] The new persistence framework has nothing to save or load.**
   - The framework: `PersistenceManager`, `SaveRegistry`, `ISaveable`, `SaveContext`/`LoadContext`.
   - No `ISaveRootProvider` is registered.
@@ -181,6 +164,8 @@ The order to fix these in, and the design decisions they depend on, are in [plan
 - **MAP-10 [C] `TileCanBeShadowed` has a redundant expression:** `!blocksLight || (!blocksLight && HasRoof())`. The second half adds nothing. Check what was intended.
 - **MAP-11 [C] Maps can't be generated headless.** The `Tile` constructor instantiates a GameObject. The planet map creates GameObjects for every tile and then destroys them in the `PlanetTile` constructor.
 - **MAP-12 [S] Drainage basin naming doesn't match the loop.** `DetermineDrainageBasins` iterates tiles in *ascending* height, yet names the start tile `highestTileInRegion` / `HighestTile`. Either the naming or the sort order is wrong.
+- **MAP-13 [C] `Region.Visible` is never set.** `ColonistManager.SetInitialRegionVisibility` is never called, so the flag is false on every region, while each tile keeps its own `visible`. Region code reads tile visibility instead (`Map.MergeRegionsAtTile`). Either call it after map creation or drop the flag.
+- **MAP-14 [S] Region blocks aren't updated when walkability changes.** `Path.RegionBlockDistance` compares `regionBlock.tileType.walkable` and `tiles[0].region` of the start and end blocks. After a wall is built on a block's first tile, that region is null, so the path cost may become infinite near walls. Check whether paths near walls are slower or worse.
 - **LIFE-5 [C] A spawn loop in `ColonistManager.SpawnColonists` does nothing.** Its minimum-distance loop measures `currentTile` instead of `tile`.
 - **ENT-9 [C] Two unrelated `ILocation` interfaces exist:** `Snowship.NUtilities.ILocation` (anything with a `Name`) and `Snowship.NEntity.ILocation` (a location component marker).
 - **JOB-8 [C] `JobDefinition<TJob, TJobParams>` can't be registered.** Its constructor takes `(group, subGroup, name, icon)`, but `JobRegistry.CreateJobDefinition` calls `(group, subGroup, name)`, so any subclass would fail to register. It's latent: nothing uses it yet.
@@ -219,3 +204,9 @@ Format: `- **ID** — fixed YYYY-MM-DD: summary (devlog link)`.
 - **LIFE-7** — found and fixed 2026-09-29: `EatJob` used a `colonist` field that was never assigned. `OnJobFinished` threw, and the colonist was stuck on a Finished eat job. It now uses `Worker` ([devlog](devlog/2026-09-29-entity-m2.md)).
 - **LIFE-8** — found and fixed 2026-09-29: `CollectFoodJob` took its reservation from the worker's own inventory instead of the container's, and it reserved the container's own `ResourceAmount` objects. Reserving zeroed them, so the food vanished. It now clones the amounts and takes from `container.Inventory` ([devlog](devlog/2026-09-29-entity-m2.md)).
 - **JOB-12** — found and fixed 2026-09-29: `CraftingObject` (toggling a resource or fuel, deactivating) and the legacy `RemoveJob` dropped crafting jobs with a bare `JobManager.RemoveJob`, leaving them attached to their worker and ticking. They now call `Cancel()`. `CreateResourceJob.OnJobCancelled` clears `CreateResource.Job`, and it no longer subtracts `RequiredResources` a second time after the base job. **Not tested in Play mode:** nothing exercises crafting yet ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **MAP-8** — fixed 2026-12-12: `Tile.PostChangeObject` iterates objects in layer order, so the highest layer decides `buildable`. The thrown-away `OrderBy` in `AddObjectInstanceToLayer` is gone [devlog](devlog/2026-12-12-entity-m3-walls.md).
+- **MAP-9** — fixed 2026-12-12: `PostChangeObject` updates regions only when the tile's walkability actually changes, in either direction, through `Map.UpdateRegionsAtTile`. A tile that becomes unwalkable leaves its region, and each cut-off part gets a new region (the flood fills grow from every side in turn, so the cost is proportional to the smaller side). A tile that becomes walkable merges its neighbours' regions and reveals hidden ones. `Tile.RedetermineRegion` (mining) uses the same code, which also fixes mining into a hidden cave (the cave region was never merged). Lighting is recalculated when `blocksLight` changes either way (removing a wall used to leave its shadow). Confirmed in Play mode: a 5x5 wall ring made its 3x3 inside a 9-tile region [devlog](devlog/2026-12-12-entity-m3-walls.md).
+- **ENT-6** — fixed 2026-12-12: every `MaterialOptions` cost override uses legacy `EResource` names (decision D2) with the `objects.txt` amounts, e.g. a wood wall costs `Wood:5`. `mudbrick`, `brick` and `compacted_snow` were added to `materials.json` (class `refined`). The wall and fence point at their per-material sheets [devlog](devlog/2026-12-12-entity-m3-walls.md).
+- **ENT-12** — fixed 2026-12-12: `BuildingComponent` has a `layer` (legacy numbering: 0 roof, 1 floor, 2 object) and `buildable`. `Tile` holds one entity per layer, blueprints included, written only by `EntityTileService` (which `LocationService` calls on every move or despawn). Only built entities change walkable, buildable, light and walk speed. `EntityBuildJobParams` checks the whole footprint on the entity's own layer, `EntityBuildJob.Layer` is that layer, and `SelectionManager` now passes the params to `GetSelectionArea` (their conditions were never run before). Rules still missing are under ENT-17 [devlog](devlog/2026-12-12-entity-m3-walls.md).
+- **ENT-13** — fixed 2026-12-12: `RenderingComponent` has a `sprite_mode` (`single`, `rotations`, `connected`) and per-material `material_sprite_paths`. Connected entities use the legacy bitmask rule (same definition and layer, diagonals only with both orthogonals) through `Map.bitmaskMap`, blueprints included, and `EntityViewManager` redraws the neighbours when the tile index changes. Rotations pick the sheet's sprite and wrap at its length, as legacy does [devlog](devlog/2026-12-12-entity-m3-walls.md).
+- **ENT-16** — fixed 2026-12-12 (decision D3): `integrity` and `flammability` moved out of the Building data into `BaseStats` (`Integrity`, `Flammability`), so material modifiers apply through `StatService`. The legacy wall values became modifiers: wood +1 flammability; mudbrick x0.7, brick x2.5, granite x4 (was x2), basalt x3, sandstone x2 and compacted snow x0.5 integrity; brick x2 and compacted snow x4 build time; compacted snow +1 flammability (as in legacy, though probably a data slip). Material modifiers apply to everything made of the material, e.g. a granite furnace now has 4x integrity [devlog](devlog/2026-12-12-entity-m3-walls.md).

@@ -49,7 +49,7 @@ namespace Snowship.NEntity
 			return entity;
 		}
 
-		// For blueprints that are cancelled or fail to become a job; built entities also need EntityTileService.RemoveBuilt
+		// For blueprints that are cancelled or fail to become a job. Despawn also takes the entity off its tiles.
 		public void RemoveBlueprint(EntityRegistry entityRegistry, Entity entity)
 		{
 			locationService.Despawn(entity);

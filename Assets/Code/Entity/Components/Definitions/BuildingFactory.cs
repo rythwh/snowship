@@ -1,6 +1,4 @@
-﻿using Snowship.NEntity;
-
-namespace Snowship.NEntity
+﻿namespace Snowship.NEntity
 {
 	public class BuildingFactory : IJsonComponentFactory
 	{
@@ -10,13 +8,13 @@ namespace Snowship.NEntity
 		{
 			int width = args.GetIntOrDefault("width", 1);
 			int height = args.GetIntOrDefault("height", 1);
-			int integrity = args.GetIntOrDefault("integrity", 100);
+			int layer = args.GetIntOrDefault("layer", BuildingComponent.ObjectLayer);
 			bool blocksLight = args.GetBoolOrDefault("blocks_light", false);
 			bool walkable = args.GetBoolOrDefault("walkable", true);
+			bool buildable = args.GetBoolOrDefault("buildable", true);
 			float walkSpeed = args.GetFloatOrDefault("walk_speed", 1f);
-			float flammability = args.GetFloatOrDefault("flammability", 0f);
 
-			return new BuildingComponent(width, height, integrity, blocksLight, walkable, walkSpeed, flammability);
+			return new BuildingComponent(width, height, layer, blocksLight, walkable, buildable, walkSpeed);
 		}
 	}
 }

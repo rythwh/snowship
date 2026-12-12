@@ -21,7 +21,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 200,
+          "Flammability": 1
         }
       },
       {
@@ -29,16 +31,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 200,
+          "layer": 2,
           "blocks_light": true,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Wooden Door/wooden-door-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -65,7 +67,7 @@
             ]
           },
           "defaults": {
-            "material": ""
+            "material": "wood"
           },
           "cost": {
             "byMaterial": {
@@ -73,7 +75,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "wood/log",
+                    "id": "Wood",
                     "amount": 3
                   }
                 ]
@@ -84,39 +86,38 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5,
+          "Integrity": 300,
+          "Flammability": 0
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 300,
+          "layer": 2,
           "blocks_light": false,
           "walkable": false,
-          "walk_speed": 1,
-          "flammability": 0
+          "walk_speed": 1
         }
       },
       {
         "type": 9,
         "data": {
-          "sprite_path": "",
+          "sprite_mode": "connected",
+          "sprite_path": "Sprites/Objects/Fence/Wood/wood-fence-bitmask",
+          "material_sprite_paths": {
+            "wood": "Sprites/Objects/Fence/Wood/wood-fence-bitmask"
+          },
           "pivot_x": 0.5,
           "pivot_y": 0.5
         }
       }
     ],
-    "variations": [
-      {
-        "id": "wood_fence",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "flammability": 1
-            }
-          }
-        ]
-      }
-    ]
+    "variations": []
   },
   {
     "id": "brick_floor",
@@ -140,7 +141,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 200,
+          "Flammability": 1
         }
       },
       {
@@ -148,16 +151,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 200,
+          "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 1,
-          "flammability": 1
+          "walk_speed": 1
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "connected",
           "sprite_path": "Sprites/Objects/Brick Floor/brick-floor-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -188,7 +191,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 100,
+          "Flammability": 1
         }
       },
       {
@@ -196,16 +201,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 100,
+          "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 1,
-          "flammability": 1
+          "walk_speed": 1
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "connected",
           "sprite_path": "Sprites/Objects/Wooden Floor/wooden-floor-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -236,7 +241,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 100,
+          "Flammability": 1
         }
       },
       {
@@ -244,16 +251,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 100,
+          "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.9,
-          "flammability": 1
+          "walk_speed": 0.9
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "connected",
           "sprite_path": "Sprites/Objects/Wooden Dock/wooden-dock-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -284,7 +291,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 10,
+          "Flammability": 0
         }
       },
       {
@@ -292,16 +301,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 10,
+          "layer": 0,
           "blocks_light": false,
-          "walkable": false,
-          "walk_speed": 1,
-          "flammability": 0
+          "walkable": true,
+          "walk_speed": 1
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Roof/roof-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -316,45 +325,51 @@
     "description": "A wall that provides structure and protection.",
     "category": "Buildings",
     "sub_category": "Walls",
-    "is_abstract": true,
+    "is_abstract": false,
     "components": [
       {
         "type": 2,
         "data": {
           "allowed": {
-            "classes": [
-              "refined"
-            ],
+            "classes": [],
             "materials": [
-              "mudbrick",
               "wood",
+              "mudbrick",
+              "brick",
               "granite",
               "basalt",
               "sandstone",
-              "compacted_snow",
-              "brick"
+              "compacted_snow"
             ]
           },
           "defaults": {
-            "class": "refined",
             "material": "wood"
           },
           "cost": {
             "byMaterial": {
-              "mudbrick": {
-                "mode": "ReplaceAll",
-                "recipe": [
-                  {
-                    "id": "refined/mudbrick",
-                    "amount": 5
-                  }
-                ]
-              },
               "wood": {
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "wood/log",
+                    "id": "Wood",
+                    "amount": 5
+                  }
+                ]
+              },
+              "mudbrick": {
+                "mode": "ReplaceAll",
+                "recipe": [
+                  {
+                    "id": "Mudbrick",
+                    "amount": 5
+                  }
+                ]
+              },
+              "brick": {
+                "mode": "ReplaceAll",
+                "recipe": [
+                  {
+                    "id": "Brick",
                     "amount": 5
                   }
                 ]
@@ -363,7 +378,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/granite",
+                    "id": "Granite",
                     "amount": 5
                   }
                 ]
@@ -372,7 +387,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/basalt",
+                    "id": "Basalt",
                     "amount": 5
                   }
                 ]
@@ -381,7 +396,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/sandstone",
+                    "id": "Sandstone",
                     "amount": 5
                   }
                 ]
@@ -394,18 +409,18 @@
                     "amount": 20
                   }
                 ]
-              },
-              "brick": {
-                "mode": "ReplaceAll",
-                "recipe": [
-                  {
-                    "id": "refined/brick",
-                    "amount": 5
-                  }
-                ]
               }
-            }
+            },
+            "byClass": {}
           }
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5,
+          "Integrity": 1000,
+          "Flammability": 0
         }
       },
       {
@@ -413,103 +428,32 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 1000,
+          "layer": 2,
           "blocks_light": true,
           "walkable": false,
-          "walk_speed": 1,
-          "flammability": 0
+          "walk_speed": 1
         }
       },
       {
         "type": 9,
         "data": {
-          "sprite_path": "",
+          "sprite_mode": "connected",
+          "sprite_path": "Sprites/Objects/Wall/Wood/wood-wall-bitmask",
+          "material_sprite_paths": {
+            "wood": "Sprites/Objects/Wall/Wood/wood-wall-bitmask",
+            "mudbrick": "Sprites/Objects/Wall/Mudbrick/mudbrick-wall-bitmask",
+            "brick": "Sprites/Objects/Wall/Brick/brick-wall-bitmask",
+            "granite": "Sprites/Objects/Wall/Granite/granite-wall-bitmask",
+            "basalt": "Sprites/Objects/Wall/Basalt/basalt-wall-bitmask",
+            "sandstone": "Sprites/Objects/Wall/Sandstone/sandstone-wall-bitmask",
+            "compacted_snow": "Sprites/Objects/Wall/Compacted Snow/compacted-snow-wall-bitmask"
+          },
           "pivot_x": 0.5,
           "pivot_y": 0.5
         }
       }
     ],
-    "variations": [
-      {
-        "id": "mudbrick_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 700
-            }
-          }
-        ]
-      },
-      {
-        "id": "wood_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 1000,
-              "flammability": 1
-            }
-          }
-        ]
-      },
-      {
-        "id": "granite_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 4000
-            }
-          }
-        ]
-      },
-      {
-        "id": "basalt_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 3000
-            }
-          }
-        ]
-      },
-      {
-        "id": "sandstone_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 2000
-            }
-          }
-        ]
-      },
-      {
-        "id": "compacted_snow_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 500,
-              "flammability": 1
-            }
-          }
-        ]
-      },
-      {
-        "id": "brick_wall",
-        "components": [
-          {
-            "type": 3,
-            "data": {
-              "integrity": 2500
-            }
-          }
-        ]
-      }
-    ]
+    "variations": []
   },
   {
     "id": "basket",
@@ -533,7 +477,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 25,
+          "Flammability": 1
         }
       },
       {
@@ -541,11 +487,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 25,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -558,6 +503,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Basket/basket-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -588,7 +534,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 100,
+          "Flammability": 1
         }
       },
       {
@@ -596,11 +544,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 100,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -613,6 +560,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Wooden Chest/wooden-chest-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -643,7 +591,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 100,
+          "Flammability": 1
         }
       },
       {
@@ -651,11 +601,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 100,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -668,6 +617,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Wooden Drawers/wooden-drawers-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -688,9 +638,7 @@
         "type": 2,
         "data": {
           "allowed": {
-            "classes": [
-              "refined"
-            ],
+            "classes": [],
             "materials": [
               "mudbrick",
               "basalt",
@@ -699,7 +647,6 @@
             ]
           },
           "defaults": {
-            "class": "refined",
             "material": "mudbrick"
           },
           "cost": {
@@ -708,7 +655,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/mudbrick",
+                    "id": "Mudbrick",
                     "amount": 5
                   }
                 ]
@@ -717,7 +664,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/basalt",
+                    "id": "Basalt",
                     "amount": 5
                   }
                 ]
@@ -726,7 +673,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/granite",
+                    "id": "Granite",
                     "amount": 5
                   }
                 ]
@@ -735,13 +682,22 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/sandstone",
+                    "id": "Sandstone",
                     "amount": 5
                   }
                 ]
               }
-            }
+            },
+            "byClass": {}
           }
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 10,
+          "Integrity": 500,
+          "Flammability": 0
         }
       },
       {
@@ -749,11 +705,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 500,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 0
+          "walk_speed": 0.5
         }
       },
       {
@@ -763,30 +718,14 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "",
           "pivot_x": 0.5,
           "pivot_y": 0.5
         }
       }
     ],
-    "variations": [
-      {
-        "id": "mudbrick_furnace",
-        "components": []
-      },
-      {
-        "id": "basalt_furnace",
-        "components": []
-      },
-      {
-        "id": "granite_furnace",
-        "components": []
-      },
-      {
-        "id": "sandstone_furnace",
-        "components": []
-      }
-    ]
+    "variations": []
   },
   {
     "id": "anvil",
@@ -810,7 +749,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 1000,
+          "Flammability": 0
         }
       },
       {
@@ -818,11 +759,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 1000,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 0
+          "walk_speed": 0.5
         }
       },
       {
@@ -832,6 +772,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Anvil/anvil-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -862,7 +803,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 50,
+          "Flammability": 1
         }
       },
       {
@@ -870,11 +813,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 50,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.25,
-          "flammability": 1
+          "walk_speed": 0.25
         }
       },
       {
@@ -884,6 +826,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Brick Former/brick-former-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -918,7 +861,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 30
+          "BuildTime": 30,
+          "Integrity": 100,
+          "Flammability": 0.7
         }
       },
       {
@@ -926,11 +871,10 @@
         "data": {
           "width": 2,
           "height": 1,
-          "integrity": 100,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 0.7
+          "walk_speed": 0.5
         }
       },
       {
@@ -940,6 +884,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Gin/gin-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -974,7 +919,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 15
+          "BuildTime": 15,
+          "Integrity": 50,
+          "Flammability": 0.5
         }
       },
       {
@@ -982,11 +929,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 50,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 0.5
+          "walk_speed": 0.5
         }
       },
       {
@@ -996,6 +942,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Loom/loom-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1032,7 +979,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/basalt",
+                    "id": "Basalt",
                     "amount": 1
                   }
                 ]
@@ -1041,7 +988,7 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/granite",
+                    "id": "Granite",
                     "amount": 1
                   }
                 ]
@@ -1050,13 +997,22 @@
                 "mode": "ReplaceAll",
                 "recipe": [
                   {
-                    "id": "refined/sandstone",
+                    "id": "Sandstone",
                     "amount": 1
                   }
                 ]
               }
-            }
+            },
+            "byClass": {}
           }
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5,
+          "Integrity": 500,
+          "Flammability": 0
         }
       },
       {
@@ -1064,11 +1020,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 500,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 0
+          "walk_speed": 0.5
         }
       },
       {
@@ -1078,26 +1033,14 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "",
           "pivot_x": 0.5,
           "pivot_y": 0.5
         }
       }
     ],
-    "variations": [
-      {
-        "id": "basalt_splitting_block",
-        "components": []
-      },
-      {
-        "id": "granite_splitting_block",
-        "components": []
-      },
-      {
-        "id": "sandstone_splitting_block",
-        "components": []
-      }
-    ]
+    "variations": []
   },
   {
     "id": "splitting_log",
@@ -1121,7 +1064,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 2
+          "BuildTime": 2,
+          "Integrity": 200,
+          "Flammability": 1
         }
       },
       {
@@ -1129,11 +1074,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 200,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -1143,6 +1087,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Splitting Log/splitting-log-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1173,7 +1118,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 2
+          "BuildTime": 2,
+          "Integrity": 10,
+          "Flammability": 1
         }
       },
       {
@@ -1181,11 +1128,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 10,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3,
-          "flammability": 1
+          "walk_speed": 0.3
         }
       },
       {
@@ -1204,6 +1150,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Cotton Farm/cotton-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1234,7 +1181,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 2
+          "BuildTime": 2,
+          "Integrity": 10,
+          "Flammability": 1
         }
       },
       {
@@ -1242,11 +1191,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 10,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3,
-          "flammability": 1
+          "walk_speed": 0.3
         }
       },
       {
@@ -1265,6 +1213,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Potato Farm/potato-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1295,7 +1244,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 2
+          "BuildTime": 2,
+          "Integrity": 10,
+          "Flammability": 1
         }
       },
       {
@@ -1303,11 +1254,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 10,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3,
-          "flammability": 1
+          "walk_speed": 0.3
         }
       },
       {
@@ -1330,6 +1280,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Wheat Farm/wheat-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1364,7 +1315,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 10
+          "BuildTime": 10,
+          "Integrity": 150,
+          "Flammability": 1
         }
       },
       {
@@ -1372,11 +1325,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 150,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -1388,6 +1340,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Wooden Bed/wooden-bed-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1418,7 +1371,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 150,
+          "Flammability": 1
         }
       },
       {
@@ -1426,16 +1381,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 150,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Wooden Chair/wooden-chair-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1466,7 +1421,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 3
+          "BuildTime": 3,
+          "Integrity": 10,
+          "Flammability": 1
         }
       },
       {
@@ -1474,16 +1431,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 10,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Torch/torch-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1518,7 +1475,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 20,
+          "Flammability": 1
         }
       },
       {
@@ -1526,16 +1485,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 20,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "Sprites/Objects/Wooden Lamp/wooden-lamp-base",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1566,7 +1525,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 150,
+          "Flammability": 1
         }
       },
       {
@@ -1574,16 +1535,16 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 150,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.2,
-          "flammability": 1
+          "walk_speed": 0.2
         }
       },
       {
         "type": 9,
         "data": {
+          "sprite_mode": "connected",
           "sprite_path": "Sprites/Objects/Wooden Table/wooden-table-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1611,6 +1572,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "single",
           "sprite_path": "",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1722,7 +1684,9 @@
       {
         "type": 1,
         "data": {
-          "BuildTime": 5
+          "BuildTime": 5,
+          "Integrity": 150,
+          "Flammability": 1
         }
       },
       {
@@ -1730,11 +1694,10 @@
         "data": {
           "width": 1,
           "height": 1,
-          "integrity": 150,
+          "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.5,
-          "flammability": 1
+          "walk_speed": 0.5
         }
       },
       {
@@ -1751,6 +1714,7 @@
       {
         "type": 9,
         "data": {
+          "sprite_mode": "rotations",
           "sprite_path": "Sprites/Objects/Trading Post/trading-post-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5

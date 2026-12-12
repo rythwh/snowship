@@ -13,7 +13,7 @@ chest.Inventory.ChangeResourceAmount(wood, 2, false);
 // No stacking on a built torch
 Snowship.NMap.NTile.Tile builtTile = null;
 foreach (Snowship.NEntity.Entity e in registry.Entities) if (!e.TryGet(out Snowship.NEntity.BlueprintMarkerComponent _)) { builtTile = e.Get<Snowship.NEntity.WorldLocationComponent>().Tile; break; }
-sb.AppendLine("NoBuiltEntity on built tile " + builtTile.PositionGrid + " = " + Snowship.NSelection.SelectionConditions.NoBuiltEntity(builtTile, 0));
+sb.AppendLine("NoSameLayerEntity on built tile " + builtTile.PositionGrid + " = " + Snowship.NSelection.SelectionConditions.NoSameLayerEntity(builtTile, 2));
 
 typeof(Snowship.NJob.JobManager).GetMethod("AssignJobs", flags).Invoke(jobM, null);
 Snowship.NJob.IJob parent = null; Snowship.NColonist.Colonist worker = null;

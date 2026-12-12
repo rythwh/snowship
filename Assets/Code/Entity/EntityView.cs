@@ -1,4 +1,5 @@
-﻿using Snowship.NUtilities;
+﻿using Snowship.NMap.NTile;
+using Snowship.NUtilities;
 using UnityEngine;
 
 namespace Snowship.NEntity
@@ -9,6 +10,9 @@ namespace Snowship.NEntity
 
 		private Entity entity;
 		private SpriteRenderer spriteRenderer;
+		private Tile tile;
+		private float alpha = 1f;
+		private Color appliedTileColour;
 
 		public void Initialize(Entity entity)
 		{
@@ -17,7 +21,9 @@ namespace Snowship.NEntity
 			if (spriteRenderer == null) {
 				spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
 			}
-			spriteRenderer.sortingOrder = (int)SortingOrder.Object;
+			// Same as legacy ObjectInstance: floors draw under objects
+			int layer = entity.TryGet(out BuildingComponent building) ? building.Layer : BuildingComponent.ObjectLayer;
+			spriteRenderer.sortingOrder = (int)SortingOrder.Object + layer;
 
 			entity.OnComponentsChanged += OnComponentsChanged;
 			UpdateView();
@@ -34,7 +40,7 @@ namespace Snowship.NEntity
 
 			Vector3 pivotOffset = Vector3.zero;
 			if (entity.TryGet(out RenderingComponent rendering)) {
-				spriteRenderer.sprite = EntitySpriteLoader.Load(rendering.SpritePath);
+				spriteRenderer.sprite = EntitySprites.GetSprite(entity);
 
 				if (spriteRenderer.sprite != null) {
 					float pixelsPerUnit = spriteRenderer.sprite.pixelsPerUnit;
@@ -51,12 +57,27 @@ namespace Snowship.NEntity
 			}
 
 			if (entity.TryGet(out WorldLocationComponent location)) {
+				// Rotation is drawn by picking the rotation's sprite (ESpriteMode.Rotations), as legacy objects do, not by turning the transform
 				transform.position = new Vector3(location.Tile.PositionGrid.x + 0.5f, location.Tile.PositionGrid.y + 0.5f, 0) + pivotOffset;
-				// TODO: handle rotation if needed
 			}
 
-			bool isBlueprint = entity.TryGet(out BlueprintMarkerComponent _);
-			spriteRenderer.color = new Color(1f, 1f, 1f, isBlueprint ? BlueprintAlpha : 1f);
+			tile = location?.Tile;
+			alpha = entity.TryGet(out BlueprintMarkerComponent _) ? BlueprintAlpha : 1f;
+			ApplyTileColour();
+		}
+
+		// Legacy objects take their tile's light colour in Tile.SetColour; follow the tile the same way
+		private void LateUpdate()
+		{
+			if (tile != null && tile.sr.color != appliedTileColour) {
+				ApplyTileColour();
+			}
+		}
+
+		private void ApplyTileColour()
+		{
+			appliedTileColour = tile != null ? tile.sr.color : Color.white;
+			spriteRenderer.color = new Color(appliedTileColour.r, appliedTileColour.g, appliedTileColour.b, alpha);
 		}
 
 		private void OnDestroy()

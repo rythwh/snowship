@@ -1,6 +1,6 @@
 # Plan: finish the entity system
 
-Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 next.** Tick tasks off and update the milestone status as work lands.
+Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 "done when" passed (2026-12-12, [devlog](../devlog/2026-12-12-entity-m3-walls.md)), with the material picker and ENT-5 still open.** Tick tasks off and update the milestone status as work lands.
 Issue details live in [../issues.md](../issues.md). This plan only orders them and says when each step
 counts as done. How the system works today is in [../systems/entity.md](../systems/entity.md).
 
@@ -14,8 +14,11 @@ in Play mode (Quick Start, with *Snowship Debug Settings → Use Entity System f
   - A colonist reserves the cost, fetches it from a container, works for the entity's `BuildTime`, and the cost is consumed.
   - The entity turns opaque and applies its building flags to its tile.
   - *Remove → Cancel* removes blueprints and releases the reserved resources.
+- *After M3 (so far):* entities have layers (floor, object, roof) and share tiles with legacy objects by layer.
+  - Walls build in any of 7 materials, connect visually (blueprints too), block light and colonists, and split regions.
+  - Rotatable objects draw the sprite for their rotation.
 - Still missing:
-  - layers, walls and connected sprites (M3)
+  - the material picker in the build menu (M3)
   - any gameplay use of built entities (ENT-15, M4)
   - deconstructing a built entity
 - *Before M1*, placing anything threw (ENT-1 to ENT-3), left an orphan entity behind (ENT-10),
@@ -110,32 +113,41 @@ See the [devlog](../devlog/2026-09-29-entity-m2.md). Reusable test snippets are 
 
 ### M3: Walls, and multiple things on a tile
 Prerequisites:
-- [ ] **MAP-8**: sort the legacy object layers (`PostChangeObject` depends on the order)
-- [ ] **MAP-9**: split regions when a wall divides one. Walls break pathing without this.
+- [x] **MAP-8**: sort the legacy object layers (`PostChangeObject` depends on the order)
+- [x] **MAP-9**: split regions when a wall divides one, and merge them when a tile opens up. Mining uses the same code.
 - [x] Decisions **D3** and **D4** made (2026-09-29)
 
 Entity work:
-- [ ] **ENT-12**:
-  - Add an `EntityTileIndex` service that tracks which entity occupies each tile and layer, updated by `LocationService`.
+- [x] **ENT-12**:
+  - ~~Add an `EntityTileIndex` service~~ *Done differently:* each `Tile` holds one entity per layer (blueprints included), written only by `EntityTileService`, which `LocationService` calls. One source of truth instead of a second index beside `Tile.Entities`.
   - Make `Tile.PostChangeObject` fold in the entities it holds:
     - `walkable`, `buildable`, `blocksLight` and walk speed
     - calls to `RecalculateLighting` and `RecalculateRegionsAtTile`
-  - Give the selection conditions entity-aware versions: `NoSameLayerEntity`, and checks that cover the whole `BuildingComponent.GetFootprint`, not just the anchor tile.
-  - Derive the job layer from the entity's layer (legacy: `Definition.Layer + prefab.layer`), not a flat 100.
-- [ ] **ENT-13**: rendering for connected sprites and rotations:
+  - Give the selection conditions entity-aware versions: `NoSameLayerEntity`, and checks that cover the whole `BuildingComponent.GetFootprint`, not just the anchor tile. *They live in `EntityBuildJobParams`, because definition conditions only get the definition's layer.*
+  - Derive the job layer from the entity's layer. *Legacy actually uses just `prefab.layer` (`BuildJobParams.Layer` starts at 0), so entity jobs use the entity layer, and the two kinds of build job see each other.*
+- [x] **ENT-13**: rendering for connected sprites and rotations (`sprite_mode`, `material_sprite_paths`, `EntitySprites`):
   - Walls, fences and doors need the legacy bitmask behaviour (`Assets/Code/Map/Runtime/MapRuntime.Rendering.cs` and `ObjectPrefab`'s `-bitmask` sheets).
   - Rotatable objects need a sprite per rotation.
   - Handle the rotation TODO in `EntityView`.
-- [ ] **ENT-16 / D3**: move the per-material integrity and flammability into material modifiers, read building stats through `StatService`, and drop the wall variations.
-- [ ] **ENT-5**: decide what's left for variations (the plant types), then apply them in `JsonEntityLoader`: merge each variation's component `data` over the base's by component type, and build under the variation id.
-- [ ] **ENT-6 (ids)**: rewrite the `MaterialOptions` cost overrides using the D2 scheme. Add the missing materials (`mudbrick`, `brick`, `compacted_snow`, class `refined`) to `materials.json`, or remove them from `allowed`.
-- [ ] Material picker in the build menu: variation-style sub-buttons over `MaterialOptions.Allowed*`, which feed `EntityBuildJobParams`.
+- [x] **ENT-16 / D3**: move the per-material integrity and flammability into material modifiers, read building stats through `StatService`, and drop the wall variations. *Also dropped the fence, furnace and splitting-block variations.*
+- [ ] **ENT-5**: decide what's left for variations (the plant types), then apply them in `JsonEntityLoader`: merge each variation's component `data` over the base's by component type, and build under the variation id. *Only `plant` has variations now, and Terraform is hidden from the entity build menu, so this can move to the farms/plants work in M4.*
+- [x] **ENT-6 (ids)**: rewrite the `MaterialOptions` cost overrides using the D2 scheme. Add the missing materials (`mudbrick`, `brick`, `compacted_snow`, class `refined`) to `materials.json`, or remove them from `allowed`. *Added them; costs use the `objects.txt` amounts.*
+- [ ] Material picker in the build menu: variation-style sub-buttons over `MaterialOptions.Allowed*`, which feed `EntityBuildJobParams.SetMaterial` (already wired through to `CreateBlueprint`). Show the user a concept first.
 
 **Done when:** you can build a wood wall and a granite wall in a line, they connect visually, block light and colonists, and splitting a room with a wall creates two regions.
 
+**Result (2026-12-12):** passed, with granite chosen through `EntityBuildJobParams.SetMaterial` in a playtest snippet, since the picker isn't built yet. A 5×5 ring (bottom side granite, the rest wood) was placed through `SelectionManager`, hauled and built by colonists:
+- 60 Wood went to 5, exactly 11 walls × 5.
+- Every wall tile was unwalkable and blocked light, with a null region.
+- The 3×3 inside became its own 9-tile region and stayed visible.
+- The granite corner connects to the wood wall above it.
+- 0 console errors.
+
+A first run found a visibility bug (the split hid the enclosed tiles; MAP-13) and a corner cut off before it was built (JOB-13). See the [devlog](../devlog/2026-12-12-entity-m3-walls.md). Snippets: `tools/playtest/place-wall-ring.cs`, `wall-status.cs`.
+
 ### M4: Entities that do something
 Each entity type needs a consumer. Today every consumer finds objects through a legacy static registry (ENT-15). Port them one at a time, each ending in its own Play-mode check:
-- [ ] **ENT-8 / ENT-15**: replace the `EntityProvider` stub with a query service: entities by component type, by tile (from `EntityTileIndex`), and nearest-with-component.
+- [ ] **ENT-8 / ENT-15**: replace the `EntityProvider` stub with a query service: entities by component type, by tile (`Tile.GetEntityAtLayer` / `Tile.Entities`), and nearest-with-component.
 - [ ] Beds: sleep job lookup uses entity `BedComponent` as well as `Bed.Beds`. *Check:* a tired colonist sleeps in an entity bed.
 - [ ] Containers: hauling targets `ContainerComponent.Inventory`, and `ResourceManager` counts it. *Check:* resources are hauled into an entity chest and the colony total includes them.
 - [ ] Lights: add a Light component (append `EEntityComponent.Light`, plus a factory and an editor inspector) and hook it into lighting like `LightSource` does. Give the torch and lamp the component. *Check:* the torch lights its surroundings at night.
@@ -148,7 +160,7 @@ Each entity type needs a consumer. Today every consumer finds objects through a 
 - [ ] Instantiate `Material.Traits` blueprints onto entities made from a material.
 
 ### M6: Lifetime and saving
-- [ ] **FLOW-2**: clear `EntityRegistry`, `EntityTileIndex` and the entity views on quit to menu.
+- [ ] **FLOW-2**: clear `EntityRegistry` and the entity views on quit to menu (the per-tile entity layers go with the map).
 - [ ] **PERS-1**: make entities `ISaveable`. Save each entity's definition id, material, location and mutable component state; rebuild from definitions on load.
 
 ### M7: Cutover
