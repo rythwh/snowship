@@ -60,7 +60,8 @@ namespace Snowship.NJob
 				List<ResourceAmount> resourcesToEat = new();
 				foreach (ResourceAmount food in foodInContainer.OrderBy(ra => ((Food)ra.Resource).nutrition)) {
 					nutritionTarget -= ((Food)food.Resource).nutrition;
-					resourcesToEat.Add(food);
+					// Clone: ReserveResources subtracts from the container's own ResourceAmount, which would also empty this reservation
+					resourcesToEat.Add(food.Clone());
 					if (nutritionTarget <= 0) {
 						break;
 					}
@@ -74,7 +75,8 @@ namespace Snowship.NJob
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 
-			Worker.Inventory.TakeReservedResources(Worker);
+			// The food was reserved in the container (OnJobTaken), not in the worker's own inventory
+			container?.Inventory.TakeReservedResources(Worker);
 
 			if (nutritionTarget <= 0) {
 				colonist.Jobs.ForceJob(new EatJob(Worker.Tile));

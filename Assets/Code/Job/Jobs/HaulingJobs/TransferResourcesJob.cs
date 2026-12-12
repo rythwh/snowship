@@ -23,6 +23,10 @@ namespace Snowship.NJob
 			Description = "Transferring resources.";
 		}
 
+		// RequiredResources is what gets transferred into the container, not consumed
+		protected override void ConsumeRequiredResources() {
+		}
+
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 

@@ -32,6 +32,8 @@ namespace Snowship.NEntity
 			builder.Register<JsonEntityService>(Lifetime.Singleton).AsSelf();
 			builder.Register(resolver => resolver.Resolve<JsonEntityService>().Registry, Lifetime.Singleton).AsSelf();
 			builder.Register<BlueprintBuilder>(Lifetime.Singleton).AsSelf();
+			builder.Register<EntityCostBridge>(Lifetime.Singleton).AsSelf();
+			builder.Register<EntityTileService>(Lifetime.Singleton).AsSelf();
 
 			builder.RegisterComponentOnNewGameObject<EntityViewManager>(Lifetime.Singleton, "EntityViewManager");
 			// Nothing depends on EntityViewManager, so resolve it eagerly or its GameObject is never created

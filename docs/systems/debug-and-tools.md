@@ -33,6 +33,7 @@ Run these from Git Bash.
 | `tools/unity-log.sh errors` | Fallback when the Editor isn't reachable: de-duplicated compile errors from `Logs/Editor.log`, split into project vs packages (the log accumulates, so older errors stay in it) |
 | `tools/unity-log.sh exceptions` / `tail [N]` / `warnings` | Runtime exceptions, the log tail, project warnings |
 | `tools/check-docs.sh` | Fails if any path referenced from `docs/` or `CLAUDE.md` no longer exists |
+| `tools/playtest/*.cs` | Snippets for `command eval_file` in Play mode (spawn a Wood chest, place torches, unpause, status, cancel mid-haul). See `tools/playtest/README.md` |
 
 About `tools/unity.sh`:
 - It wraps the `unity` CLI (on PATH, installed in `%LOCALAPPDATA%\Unity\bin`).

@@ -119,7 +119,10 @@ namespace Snowship.NResource.NInventory
 		public void TakeReservedResources(Human reserver, List<ResourceAmount> resourcesToTake = null) {
 			foreach (ReservedResources rr in TakeReservedResourcesWithoutTransfer(reserver, resourcesToTake)) {
 				reservedResources.Remove(rr);
-				TransferResourcesBetweenInventories(this, reserver.Inventory, rr.resources, false);
+				// Reserving already removed these from this inventory's resources, so only add them to the reserver
+				foreach (ResourceAmount resourceAmount in rr.resources) {
+					reserver.Inventory.ChangeResourceAmount(resourceAmount.Resource, resourceAmount.Amount, false);
+				}
 				OnReservedResourcesRemoved?.Invoke(rr);
 			}
 

@@ -19,6 +19,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -132,6 +138,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -171,6 +183,12 @@
               "amount": 2
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
         }
       },
       {
@@ -216,6 +234,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -255,6 +279,12 @@
               "amount": 3
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
         }
       },
       {
@@ -501,6 +531,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -550,6 +586,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -596,6 +638,12 @@
               "amount": 4
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
         }
       },
       {
@@ -760,6 +808,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -803,6 +857,12 @@
               "amount": 6
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
         }
       },
       {
@@ -856,6 +916,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 30
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 2,
@@ -903,6 +969,12 @@
               "amount": 1
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 15
         }
       },
       {
@@ -1047,6 +1119,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 2
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -1090,6 +1168,12 @@
               "amount": 1
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 2
         }
       },
       {
@@ -1148,6 +1232,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 2
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -1200,6 +1290,12 @@
               "amount": 1
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 2
         }
       },
       {
@@ -1266,6 +1362,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 10
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -1314,6 +1416,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -1353,6 +1461,12 @@
               "amount": 2
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 3
         }
       },
       {
@@ -1402,6 +1516,12 @@
         }
       },
       {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
+        }
+      },
+      {
         "type": 3,
         "data": {
           "width": 1,
@@ -1441,6 +1561,12 @@
               "amount": 4
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
         }
       },
       {
@@ -1591,6 +1717,12 @@
               "amount": 4
             }
           ]
+        }
+      },
+      {
+        "type": 1,
+        "data": {
+          "BuildTime": 5
         }
       },
       {

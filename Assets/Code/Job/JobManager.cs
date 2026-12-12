@@ -176,16 +176,23 @@ namespace Snowship.NJob
 		}
 
 		public void RemoveJob(IJob job) {
-			Jobs.Remove(job);
-
-			jobsByType[job.GetType()].Remove(job);
-			if (jobsByType[job.GetType()].Count == 0) {
-				jobsByType.Remove(job.GetType());
+			// Helper jobs such as CollectResources are never added, so removing one is a no-op
+			if (!Jobs.Remove(job)) {
+				return;
 			}
 
-			jobsByTile[job.Tile].Remove(job);
-			if (jobsByTile[job.Tile].Count == 0) {
-				jobsByTile.Remove(job.Tile);
+			if (jobsByType.TryGetValue(job.GetType(), out HashSet<IJob> jobsOfType)) {
+				jobsOfType.Remove(job);
+				if (jobsOfType.Count == 0) {
+					jobsByType.Remove(job.GetType());
+				}
+			}
+
+			if (jobsByTile.TryGetValue(job.Tile, out HashSet<IJob> jobsAtTile)) {
+				jobsAtTile.Remove(job);
+				if (jobsAtTile.Count == 0) {
+					jobsByTile.Remove(job.Tile);
+				}
 			}
 
 			foreach ((Colonist _, SortedSet<JobCostEntry> jobs) in colonistJobs) {
@@ -197,6 +204,18 @@ namespace Snowship.NJob
 
 		public void ReturnJob(IJob job) {
 			job?.AssignWorker(null);
+		}
+
+		public void CancelJobsAtTiles(IEnumerable<Tile> tiles) {
+			List<IJob> jobsToCancel = new();
+			foreach (Tile tile in tiles) {
+				if (jobsByTile.TryGetValue(tile, out HashSet<IJob> jobsAtTile)) {
+					jobsToCancel.AddRange(jobsAtTile);
+				}
+			}
+			foreach (IJob job in jobsToCancel) {
+				job.Cancel();
+			}
 		}
 
 		public IJob JobOfTypeExistsAtTile<TJob>(Tile tile) where TJob : IJob {

@@ -21,10 +21,13 @@ namespace Snowship.NJob
 		IGroupItem Group { get; }
 		IGroupItem SubGroup { get; }
 		Human Worker { get; }
+		Human QueuedWorker { get; }
 		List<ContainerPickup> CalculateWorkerResourcePickups(Human worker, List<ResourceAmount> resourcesToPickup);
+		void SetQueuedWorker(Human worker);
 		void AssignWorker(Human worker);
 		EJobState ChangeJobState(EJobState newState);
 		bool CanBeAssigned();
+		void Cancel();
 		void Close();
 	}
 }

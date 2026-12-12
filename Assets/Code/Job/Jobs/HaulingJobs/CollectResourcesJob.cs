@@ -28,5 +28,9 @@ namespace Snowship.NJob
 
 			Container?.Inventory.TakeReservedResources(Worker);
 		}
+
+		// RequiredResources is what gets picked up here; the parent job consumes it
+		protected override void ConsumeRequiredResources() {
+		}
 	}
 }

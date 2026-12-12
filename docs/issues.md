@@ -44,21 +44,16 @@ The order to fix these in, and the design decisions they depend on, are in [plan
   - `Assets/StreamingAssets/BaseGame/Entities/house.png` is unused (it can't be loaded through `Resources`). It was left in place.
 
   What's left is the id scheme; see decision D2 and MAT-1.
-- **ENT-7 [C] `EntityBuildJob` is incomplete:**
-  - The Addressables key `ui_icon_job_EntityBuild` doesn't exist. Since 2026-09-28, `JobRegistry.LoadIcon` checks for the key first and logs a **warning** instead of an `InvalidKeyException`. The job has no icon until the entry is added in the Editor.
-  - `OnJobFinished` only removes `BlueprintMarkerComponent`.
-  - Cancelling a job leaves its entity behind.
-  - `OccupiedTilesComponent` doesn't change tile walkability, light blocking or regions.
-  - `RequiredResourcesComponent` (string ids) isn't bridged to `Job.RequiredResources` (legacy `Resource`), so colonists never haul materials to it.
-- **ENT-11 [C] `EntityBuildJob` does no real work.**
-  - It never fills `RequiredResources`, never calls `SetTimeToWork`, and never sets `Experience`, so it uses the definition default (`JobDefinition.TimeToWork` = 10) and costs nothing.
-  - It never sets its `JobPreviewObject` sprite. `JobDefinition.HasPreviewObject` is true, so the base `Job` constructor creates a preview showing the job icon. The icon is currently missing (ENT-7), so the preview is invisible and only the `EntityView` blueprint shows. Once the icon exists, the icon will draw over the blueprint. Decide in M2 whether to hide the preview for entity jobs.
-- **ENT-12 [C] Placement rules and tile state don't know about entities.**
-  - The selection conditions (`Buildable`, `NoSameLayerObject`, `NoSameLayerJobs` in `Assets/Code/Selection/SelectionConditions.cs`) only check legacy objects and jobs. Once an entity's build job is finished and removed, another entity can be placed on the same tile.
+- **ENT-12 [C] Placement rules and tile state only partly know about entities.**
+  - *Partly fixed 2026-09-29 (M2):*
+    - Built entities are added to their tiles through `EntityTileService`, and `Tile.PostChangeObject`/`SetWalkSpeed` fold in their `BuildingComponent` (walkable, blocks light, walk speed).
+    - `SelectionConditions.NoBuiltEntity` stops another entity being placed on a built one.
+  - Still open:
+    - Entity jobs never collide with legacy objects on other layers. A torch blueprint was placed on a legacy chest's tile in testing.
   - Every `EntityBuildJob` uses layer 100, so a floor and an object can't both be blueprinted on one tile. Legacy uses `Definition.Layer + prefab.layer`.
   - Only the anchor tile is checked, not the whole `BuildingComponent.GetFootprint`.
   - Entities have no layer model. In legacy code, floors, objects and roofs share a tile by layer, and roofs aren't objects at all (`Tile.SetRoof`).
-  - `OccupiedTilesComponent` is never read: built entities don't change `walkable`/`buildable`/`blocksLight`/walk speed, and don't trigger lighting or region recalculation (`Tile.PostChangeObject` only looks at `ObjectInstance`s).
+  - Entities don't set `buildable`. Making a tile unwalkable still relies on the broken region split (MAP-9), exactly as for legacy walls.
 - **ENT-13 [C] Entity rendering can't draw walls, fences or rotated objects.** `RenderingComponent` holds one `sprite_path`. Legacy objects use per-rotation sprites and bitmask (connected) sheets (`ObjectPrefab`, `-bitmask`), and `EntityView` has a rotation TODO.
 - **ENT-15 [C] No gameplay system can find entities.** Needs, hauling, crafting, lighting, farming and trade locate objects through legacy static registries (`Bed.Beds`, `Container.containers`, `CraftingObject.craftingObjectInstances`, `LightSource.lightSources`, `Farm.farms`, `TradingPost.tradingPosts`). Those registries are read in `SleepJob`, `ResourceManager`, `Colonist`, `Human`, `MineJob` and `DebugManager`, so a built entity bed, chest or furnace is invisible to all of them. `torch` and `wooden_lamp` have no light component at all (no `EEntityComponent` exists for one). The query side belongs in `EntityProvider` (ENT-8).
 
@@ -78,19 +73,6 @@ The order to fix these in, and the design decisions they depend on, are in [plan
 - **MAP-9 [C] Regions aren't split when a wall divides one.** `Map.RecalculateRegionsAtTile` (`MapRuntime.Regions.cs`) ends in `// TODO Fix`. Regions go wrong after building walls, which breaks pathing checks, job region filtering and visibility.
 
 ### Jobs ([systems/jobs.md](systems/jobs.md))
-- **JOB-1 [C] Finishing or cancelling a job re-enters itself.**
-  - `Job.Close()` calls `Worker.Jobs.AssignJob(null)`, which calls `JobComponent.ReturnJob()`.
-  - `ActiveJob` is still the closing job at that point, which leads to one of two outcomes:
-    - If not `Returnable`: it calls `ActiveJob.Close()` again, and the second `JobManager.RemoveJob` throws `KeyNotFoundException` on `jobsByType`.
-    - If `Returnable`: `AssignWorker(null)` changes state Returned → Ready, so an already-removed job is reset to Ready.
-  - [S] Confirm the exact runtime path.
-- **JOB-2 [C] `ActiveJob` isn't cleared for non-returnable jobs.** `JobComponent.ReturnJob` calls `Close()` for them and returns without setting `ActiveJob = null`.
-- **JOB-3 [C] `Job.Close()` has no null checks.** It dereferences `JobPreviewObject` and `Worker`. `Worker` is null when an unassigned job is removed.
-- **JOB-4 [C] Removed jobs keep ticking.** Every `Job` subscribes to `TimeManager.OnTimeChanged` in its constructor and never unsubscribes, so removed jobs leak and keep running.
-- **JOB-5 [C] Required resources are never consumed.**
-  - Resources are *reserved*, which moves them into `Inventory.reservedResources`.
-  - `Job.OnJobFinished` subtracts them from `Inventory.resources`, where they no longer are, so the call is silently ignored.
-  - The reservation is later released back. [S] Net effect: building costs nothing.
 - **JOB-6 [C] The region filter in `JobManager.AssignJobs` is wrong.**
   - The condition is `region != && !walkable && All(...)`, which lets walkable jobs in unreachable regions through.
   - `SurroundingTiles` can contain nulls, which causes an NRE at map edges.
@@ -146,6 +128,10 @@ The order to fix these in, and the design decisions they depend on, are in [plan
   - `HumanData.Skills` is never used.
 - **LIFE-2 [C] Humans don't get day/night tinting.** `LifeManager.Life` is never populated, so `OnMapLightingUpdated` does nothing, and `Life.Remove` removes from an empty dictionary.
 - **LIFE-3 [C] Death isn't implemented.** When health reaches 0, `IsDead` is set, but `Die()` is never called ("dead state" TODO).
+- **LIFE-9 [C] A hungry colonist reserves whole food stacks from a container.**
+  - In `CollectFoodJob.OnJobTaken`, each food `ResourceAmount` (the whole stack) is reserved, but the nutrition target only goes down by one unit's nutrition per stack.
+  - One colonist can therefore take all 10 Potato from a chest, eat 5, and carry the rest, while the next hungry colonist finds nothing and loops on `CollectFood`. Seen in Play mode 2026-09-29.
+  - Fix: reserve only as many units as the target needs.
 - **LIFE-4 [C] Only two needs exist.** Only Rest and Food are implemented; the other `ENeed` values are commented out. `NeedUtilities` maps only these two, so adding a need to `colonist-needs.txt` would throw.
 - **CAR-1 [S] Caravans and trading are untested since the DI refactor.**
   - Boat caravans are a TODO.
@@ -218,3 +204,18 @@ Format: `- **ID** — fixed YYYY-MM-DD: summary (devlog link)`.
 - **ENT-10** — fixed 2026-09-28: `JsonEntityLoader.BuildFromDef` no longer registers the entity; `BlueprintBuilder` calls `EntityRegistry.Add` last. `SelectionManager` creates the blueprint before the job and skips the tile (logging the exception) if it fails ([devlog](devlog/2026-09-28-entity-m1.md)).
 - **ENT-14** — fixed 2026-09-28: the entity build menu hides the `Farm` and `Terraform` categories, like the legacy menu ([devlog](devlog/2026-09-28-entity-m1.md)).
 - **MAT-3** — fixed 2026-09-28: removed the per-material `Debug.Log` from `MaterialProvider.BuildRegistry` ([devlog](devlog/2026-09-28-entity-m1.md)).
+- **JOB-1** — fixed 2026-09-29: `Job.Close()` runs once and calls `JobComponent.OnJobClosed` instead of `AssignJob(null)`, so a closing job no longer closes itself again (throwing in `RemoveJob`) or gets reset to Ready ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-2** — fixed 2026-09-29: `JobComponent.ReturnJob` clears `ActiveJob` before closing a non-returnable job ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-3** — fixed 2026-09-29: `Close()` null-checks `JobPreviewObject` and `Worker`, and `JobManager.RemoveJob` tolerates untracked jobs ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-4** — fixed 2026-09-29: `Close()` unsubscribes the job from `TimeManager.OnTimeChanged` ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-5** — fixed 2026-09-29: `Job.ConsumeRequiredResources` releases the worker's own reservation, then subtracts the cost. Confirmed in Play mode for entity torches and a legacy `BuildJob` torch (a chest's Wood dropped by exactly the cost) ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-9** — found and fixed 2026-09-29: a job waiting in one colonist's backlog (while they collected its resources) still reported `CanBeAssigned()`, so another colonist could take it too. Queued jobs now carry `QueuedWorker` ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-10** — found and fixed 2026-09-29: when the worker was already on the job's tile, `AssignWorker` advanced the job to Started, then `JobComponent.StartJob` (and `HumanArrivedAtJob`) tried again and logged "Must progress from WorkerMoving -> Started" ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-11** — found and fixed 2026-09-29: finishing a `CollectResourcesJob` went through `ReturnJob`, which dropped the parent job from the backlog, and the base `OnJobFinished` subtracted the pickup from the worker as if it were a cost. `CollectResourcesJob`/`TransferResourcesJob` now override `ConsumeRequiredResources`, and a finished helper hands over to the next backlog job ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **RES-7** — found and fixed 2026-09-29: `Inventory.TakeReservedResources` subtracted reserved resources from the source inventory a second time (reserving had already removed them), so a container with spare stock lost double ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **LIFE-6** — found and fixed 2026-09-29: `SleepJob` threw on `bed.StartSleeping` when there was no free bed, and on the never-assigned `colonist` field when it finished. The exception stopped `Close()`, so after the first night every colonist was stuck on a Finished sleep job ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **ENT-7** — fixed 2026-09-29: `EntityBuildJob` pays its cost through `EntityCostBridge`, removes its blueprint when cancelled, and puts the finished entity on its tiles via `EntityTileService`. The missing `ui_icon_job_EntityBuild` icon is tracked under FLOW-6 ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **ENT-11** — fixed 2026-09-29: `EntityBuildJob` takes its work time and XP from `StatService` (`EStat.BuildTime`; the legacy `TimeToBuild` values were ported into `entities.json` as `BaseStats`) and hides the base job preview, since `EntityView` draws the blueprint ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **LIFE-7** — found and fixed 2026-09-29: `EatJob` used a `colonist` field that was never assigned. `OnJobFinished` threw, and the colonist was stuck on a Finished eat job. It now uses `Worker` ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **LIFE-8** — found and fixed 2026-09-29: `CollectFoodJob` took its reservation from the worker's own inventory instead of the container's, and it reserved the container's own `ResourceAmount` objects. Reserving zeroed them, so the food vanished. It now clones the amounts and takes from `container.Inventory` ([devlog](devlog/2026-09-29-entity-m2.md)).
+- **JOB-12** — found and fixed 2026-09-29: `CraftingObject` (toggling a resource or fuel, deactivating) and the legacy `RemoveJob` dropped crafting jobs with a bare `JobManager.RemoveJob`, leaving them attached to their worker and ticking. They now call `Cancel()`. `CreateResourceJob.OnJobCancelled` clears `CreateResource.Job`, and it no longer subtracts `RequiredResources` a second time after the base job. **Not tested in Play mode:** nothing exercises crafting yet ([devlog](devlog/2026-09-29-entity-m2.md)).

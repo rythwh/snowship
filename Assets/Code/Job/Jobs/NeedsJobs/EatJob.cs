@@ -18,7 +18,6 @@ namespace Snowship.NJob
 
 	public class EatJob : Job<EatJobDefinition>
 	{
-		private Colonist colonist;
 		private NeedInstance foodNeed;
 
 		public EatJob(Tile tile) : base(tile) {
@@ -44,8 +43,8 @@ namespace Snowship.NJob
 			}
 
 			ObjectInstance chair = chairs
-				.Where(chair => chair.tile.region == colonist.Tile.region)
-				.OrderBy(chair => Path.RegionBlockDistance(colonist.Tile.regionBlock, chair.tile.regionBlock, true, true, false))
+				.Where(chair => chair.tile.region == Worker.Tile.region)
+				.OrderBy(chair => Path.RegionBlockDistance(Worker.Tile.regionBlock, chair.tile.regionBlock, true, true, false))
 				.ThenByDescending(
 					chair => chair.tile.SurroundingTiles[EGridConnectivity.EightWay].Find(
 						surroundingTile => {
@@ -64,7 +63,7 @@ namespace Snowship.NJob
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 
-			List<ResourceAmount> resourcesToEat = colonist.Inventory.resources
+			List<ResourceAmount> resourcesToEat = Worker.Inventory.resources
 				.Where(r => r.Resource.classes.Contains(Resource.ResourceClassEnum.Food))
 				.OrderBy(r => ((Food)r.Resource).nutrition)
 				.ToList();
@@ -78,9 +77,9 @@ namespace Snowship.NJob
 						break;
 					}
 					foodNeed.ChangeValue(-((Food)ra.Resource).nutrition);
-					colonist.Inventory.ChangeResourceAmount(ra.Resource, -1, false);
+					Worker.Inventory.ChangeResourceAmount(ra.Resource, -1, false);
 					if (ra.Resource.type == EResource.Apple || ra.Resource.type == EResource.BakedApple) {
-						colonist.Inventory.ChangeResourceAmount(GameManager.Get<IResourceQuery>().GetResourceByEnum(EResource.AppleSeed), Random.Range(1, 5), false);
+						Worker.Inventory.ChangeResourceAmount(GameManager.Get<IResourceQuery>().GetResourceByEnum(EResource.AppleSeed), Random.Range(1, 5), false);
 					}
 				}
 				if (stopEating) {
@@ -90,16 +89,16 @@ namespace Snowship.NJob
 
 			float amountEaten = startingFoodNeedValue - foodNeed.GetValue();
 			if (amountEaten >= 15 && foodNeed.GetValue() <= -10) {
-				colonist.Moods.AddMoodModifier(MoodModifierEnum.Stuffed);
+				Worker.Moods.AddMoodModifier(MoodModifierEnum.Stuffed);
 			} else if (amountEaten >= 15) {
-				colonist.Moods.AddMoodModifier(MoodModifierEnum.Full);
+				Worker.Moods.AddMoodModifier(MoodModifierEnum.Full);
 			}
 
 			if (foodNeed.GetValue() < 0) {
 				foodNeed.SetValue(0);
 			}
 
-			ObjectInstance objectOnTile = colonist.Tile.GetObjectInstanceAtLayer(2);
+			ObjectInstance objectOnTile = Worker.Tile.GetObjectInstanceAtLayer(2);
 			if (objectOnTile != null && objectOnTile.prefab.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.Chairs) {
 				if (objectOnTile.tile.SurroundingTiles[EGridConnectivity.EightWay].Find(
 					tile => {
@@ -110,10 +109,10 @@ namespace Snowship.NJob
 						return false;
 					}
 				) == null) {
-					colonist.Moods.AddMoodModifier(MoodModifierEnum.AteWithoutATable);
+					Worker.Moods.AddMoodModifier(MoodModifierEnum.AteWithoutATable);
 				}
 			} else {
-				colonist.Moods.AddMoodModifier(MoodModifierEnum.AteOnTheFloor);
+				Worker.Moods.AddMoodModifier(MoodModifierEnum.AteOnTheFloor);
 			}
 		}
 	}

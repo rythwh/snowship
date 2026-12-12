@@ -18,7 +18,6 @@ namespace Snowship.NJob
 
 	public class SleepJob : Job<SleepJobDefinition>
 	{
-		private Colonist colonist;
 		private NeedInstance sleepNeed;
 		private float startSleepNeedValue;
 		private float sleepTime;
@@ -49,7 +48,8 @@ namespace Snowship.NJob
 		protected override void OnJobStarted() {
 			base.OnJobStarted();
 
-			bed.StartSleeping(Worker);
+			// There may be no free bed, in which case the colonist sleeps on the ground
+			bed?.StartSleeping(Worker);
 		}
 
 		protected override void OnJobInProgress() {
@@ -69,9 +69,9 @@ namespace Snowship.NJob
 
 			if (bed != null) {
 				bed.StopSleeping();
-				colonist.Moods.AddMoodModifier(bed.prefab.restComfortAmount >= 10 ? MoodModifierEnum.WellRested : MoodModifierEnum.Rested);
+				Worker.Moods.AddMoodModifier(bed.prefab.restComfortAmount >= 10 ? MoodModifierEnum.WellRested : MoodModifierEnum.Rested);
 			} else {
-				colonist.Moods.AddMoodModifier(MoodModifierEnum.SleptOnTheGround);
+				Worker.Moods.AddMoodModifier(MoodModifierEnum.SleptOnTheGround);
 			}
 		}
 	}

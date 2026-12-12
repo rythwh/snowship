@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Snowship.NMap.Models.Geography;
+using Snowship.NEntity;
 using Snowship.NMap.Models.Structure;
 using Snowship.NResource;
 using Snowship.NUtilities;
@@ -57,6 +58,10 @@ namespace Snowship.NMap.NTile
 		public float lightSourceBrightness;
 
 		public Dictionary<int, ObjectInstance> objectInstances = new();
+
+		// Built entities occupying this tile (blueprints aren't added). Managed through EntityTileService
+		private readonly List<Entity> entities = new();
+		public IReadOnlyList<Entity> Entities => entities;
 
 		public Plant plant;
 		public ObjectInstance Plant {
@@ -366,7 +371,41 @@ namespace Snowship.NMap.NTile
 					}
 				}
 			}
+
+			foreach (Entity entity in entities) {
+				if (!entity.TryGet(out BuildingComponent building)) {
+					continue;
+				}
+
+				if (!recalculatedLighting && building.BlocksLight) {
+					blocksLight = true;
+					map.RecalculateLighting(new List<Tile>() { this }, true);
+
+					recalculatedLighting = true;
+				}
+
+				if (!recalculatedRegion && !building.Walkable) {
+					walkable = false;
+					map.RecalculateRegionsAtTile(this);
+
+					recalculatedRegion = true;
+				}
+			}
 			SetWalkSpeed();
+		}
+
+		public void AddEntity(Entity entity) {
+			if (entities.Contains(entity)) {
+				return;
+			}
+			entities.Add(entity);
+			PostChangeObject();
+		}
+
+		public void RemoveEntity(Entity entity) {
+			if (entities.Remove(entity)) {
+				PostChangeObject();
+			}
 		}
 
 		private void AddObjectInstanceToLayer(ObjectInstance instance, int layer) {
@@ -454,6 +493,16 @@ namespace Snowship.NMap.NTile
 			ObjectInstance lowestWalkSpeedObject = objectInstances.Values.Where(o => o != null).OrderBy(o => o.prefab.walkSpeed).FirstOrDefault();
 			if (lowestWalkSpeedObject != null) {
 				walkSpeed = lowestWalkSpeedObject.prefab.walkSpeed;
+			}
+			float? lowestBuildingWalkSpeed = null;
+			foreach (Entity entity in entities) {
+				if (entity.TryGet(out BuildingComponent building)) {
+					lowestBuildingWalkSpeed = Mathf.Min(lowestBuildingWalkSpeed ?? float.MaxValue, building.WalkSpeed);
+				}
+			}
+			// Like objects, the slowest building overrides the tile's speed; with both, the slower of the two wins
+			if (lowestBuildingWalkSpeed.HasValue) {
+				walkSpeed = lowestWalkSpeedObject == null ? lowestBuildingWalkSpeed.Value : Mathf.Min(walkSpeed, lowestBuildingWalkSpeed.Value);
 			}
 		}
 

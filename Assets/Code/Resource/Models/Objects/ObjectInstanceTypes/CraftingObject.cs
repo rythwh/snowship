@@ -97,7 +97,7 @@ namespace Snowship.NResource
 			if (!active) {
 				foreach (CraftableResourceInstance resource in resources) {
 					if (resource.Job != null) {
-						GameManager.Get<JobManager>().RemoveJob(resource.Job);
+						resource.Job.Cancel(); // Releases the worker and its reservations; RemoveJob alone left them attached
 						resource.Job = null;
 					}
 				}
@@ -112,7 +112,7 @@ namespace Snowship.NResource
 			} else {
 				resources.Remove(existingResource);
 				if (existingResource.Job != null) {
-					GameManager.Get<JobManager>().RemoveJob(existingResource.Job);
+					existingResource.Job.Cancel();
 					existingResource.Job = null;
 				}
 				existingResource = null;
@@ -130,7 +130,7 @@ namespace Snowship.NResource
 				foreach (CraftableResourceInstance resource in resources) {
 					if (resource.fuelAmounts.Find(ra => ra.Resource == fuel) != null) {
 						if (resource.Job != null) {
-							GameManager.Get<JobManager>().RemoveJob(resource.Job);
+							resource.Job.Cancel(); // Releases the worker and its reservations; RemoveJob alone left them attached
 							resource.Job = null;
 						}
 					}

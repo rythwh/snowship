@@ -49,6 +49,13 @@ namespace Snowship.NEntity
 			return entity;
 		}
 
+		// For blueprints that are cancelled or fail to become a job; built entities also need EntityTileService.RemoveBuilt
+		public void RemoveBlueprint(EntityRegistry entityRegistry, Entity entity)
+		{
+			locationService.Despawn(entity);
+			entityRegistry.Remove(entity);
+		}
+
 		private Material ResolveMaterial(string objectId, MaterialOptions options, string materialId)
 		{
 			// The registry is built asynchronously by MaterialProvider, so it can't be captured in the constructor

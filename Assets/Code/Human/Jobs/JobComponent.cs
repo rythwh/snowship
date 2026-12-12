@@ -61,7 +61,7 @@ namespace Snowship.NColonist
 			// If there are jobs in the backlog, start the first one, otherwise start the job directly
 			if (backlog.Count > 0) {
 				if (job != null && backlog.Find(qj => qj.Job == job) == null) {
-					backlog.Add(new QueuedJob(job, job));
+					AddToBacklog(new QueuedJob(job, job));
 				}
 
 				IJob backlogJob = backlog[0].Job;
@@ -94,7 +94,87 @@ namespace Snowship.NColonist
 		}
 
 		private void EnqueueJob(IJob job, IJob parentJob = null) {
-			backlog.Add(new QueuedJob(parentJob ?? job, job));
+			AddToBacklog(new QueuedJob(parentJob ?? job, job));
+		}
+
+		private void AddToBacklog(QueuedJob queuedJob) {
+			backlog.Add(queuedJob);
+			// Stop JobManager handing the same job to another colonist while this one is still collecting resources for it
+			queuedJob.Job.SetQueuedWorker(human);
+		}
+
+		// Remove every backlog entry belonging to rootJob. Helper jobs (e.g. CollectResources) only exist in the backlog, so they are closed;
+		// the root job itself stays in JobManager and becomes assignable again
+		private void RemoveBacklogFor(IJob rootJob) {
+			foreach (QueuedJob queuedJob in backlog.Where(qj => qj.ParentJob == rootJob).ToList()) {
+				backlog.Remove(queuedJob);
+				if (queuedJob.Job == queuedJob.ParentJob) {
+					queuedJob.Job.SetQueuedWorker(null);
+				} else {
+					queuedJob.Job.Close();
+				}
+			}
+		}
+
+		private void ReleaseReservedResources() {
+			human.Inventory.ReleaseReservedResources(human);
+			if (currentContainerPickups != null) {
+				foreach (ContainerPickup containerPickup in currentContainerPickups) {
+					containerPickup.container.Inventory.ReleaseReservedResources(human);
+				}
+				currentContainerPickups.Clear();
+				currentContainerPickups = null;
+			}
+		}
+
+		private void StartNextBacklogJob() {
+			if (backlog.Count == 0) {
+				OnJobChanged?.Invoke(null);
+				return;
+			}
+			IJob backlogJob = backlog[0].Job;
+			backlog.RemoveAt(0);
+			StartJob(backlogJob);
+		}
+
+		// Called by Job.Close() once the job has been removed from JobManager
+		public void OnJobClosed(IJob job, bool finished) {
+			backlog.RemoveAll(qj => qj.Job == job);
+			if (ActiveJob != job) {
+				return;
+			}
+			ActiveJob = null;
+
+			if (!finished) {
+				ReleaseReservedResources();
+				RemoveBacklogFor(job.ParentJob ?? job);
+				OnJobChanged?.Invoke(null);
+				return;
+			}
+
+			if (job.ParentJob == null) {
+				// Container reservations were taken by the CollectResources jobs; nothing is left to release
+				currentContainerPickups = null;
+			}
+			StartNextBacklogJob();
+		}
+
+		// Called when a job this human is doing, or has queued, is cancelled
+		public void AbandonJob(IJob job) {
+			bool isActive = ActiveJob != null && (ActiveJob == job || ActiveJob.ParentJob == job);
+			if (!isActive) {
+				RemoveBacklogFor(job);
+				return;
+			}
+
+			IJob activeJob = ActiveJob;
+			ActiveJob = null;
+			ReleaseReservedResources();
+			RemoveBacklogFor(job);
+			if (activeJob != job) {
+				activeJob.Close();
+			}
+			OnJobChanged?.Invoke(null);
 		}
 
 		private void StartJob(IJob job) {
@@ -102,9 +182,9 @@ namespace Snowship.NColonist
 
 			if (ActiveJob != null) {
 				ActiveJob.AssignWorker(human);
-				if (ActiveJob.Worker.Tile == ActiveJob.Tile) {
-					ActiveJob.ChangeJobState(EJobState.Started);
-				} else {
+				// AssignWorker already moves the job on to Started if the worker is standing on the job's tile
+				// (and a very short job can even finish and close inside it, changing ActiveJob)
+				if (ActiveJob == job && job.JobState == EJobState.WorkerMoving) {
 					bool pathValid = ActiveJob.Worker.MoveToTile(ActiveJob.Tile, !ActiveJob.Tile.walkable);
 					if (!pathValid) {
 						Debug.LogWarning($"Path invalid when trying to move {ActiveJob.Worker.Name} {ActiveJob.Worker.Tile.PositionGrid} to Job {ActiveJob.Definition.Name} at {ActiveJob.Tile.PositionGrid}");
@@ -117,6 +197,10 @@ namespace Snowship.NColonist
 		}
 
 		private void HumanArrivedAtJob() {
+			// Job.OnJobWorkerMoving may already have started it on this tick
+			if (ActiveJob.JobState != EJobState.WorkerMoving) {
+				return;
+			}
 			ActiveJob.ChangeJobState(EJobState.Started);
 		}
 
@@ -175,31 +259,25 @@ namespace Snowship.NColonist
 				return;
 			}
 
-			// Release any reserved resources
-			human.Inventory.ReleaseReservedResources(human);
-			if (currentContainerPickups != null) {
-				foreach (ContainerPickup containerPickup in currentContainerPickups) {
-					containerPickup.container.Inventory.ReleaseReservedResources(human);
-				}
-				currentContainerPickups.Clear();
-				currentContainerPickups = null;
-			}
+			// Clear ActiveJob first so that Close() -> OnJobClosed() doesn't handle this job a second time
+			IJob job = ActiveJob;
+			ActiveJob = null;
 
-			// Remove related jobs from the backlog
-			foreach (QueuedJob queuedJob in backlog.ToList()) {
-				if (queuedJob.ParentJob == ActiveJob.ParentJob || queuedJob.ParentJob == ActiveJob) {
-					backlog.Remove(queuedJob);
-				}
-			}
-
-			// If the job is not returnable, it will simply be closed
-			if (!ActiveJob.Definition.Returnable) {
-				ActiveJob.Close();
+			// A job that is finishing can start the next one itself (e.g. CollectFoodJob forces an EatJob); it closes on its own afterwards
+			if (job.JobState == EJobState.Finished) {
 				return;
 			}
 
-			ActiveJob.AssignWorker(null);
-			ActiveJob = null;
+			ReleaseReservedResources();
+			RemoveBacklogFor(job.ParentJob ?? job);
+
+			// Helper jobs (e.g. CollectResources) and non-returnable jobs are closed; others go back to JobManager as Ready
+			if (job.ParentJob != null || !job.Definition.Returnable) {
+				job.Close();
+				return;
+			}
+
+			job.AssignWorker(null);
 		}
 
 		public bool CanTakeNewJob() {

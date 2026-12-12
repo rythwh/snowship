@@ -39,6 +39,9 @@ namespace Snowship.NJob
 		public GameObject JobPreviewObject { get; protected set; }
 		public int Priority { get; private set; } = 1;
 		public int Experience { get; protected set; }
+		public Human QueuedWorker { get; private set; }
+
+		private bool closed;
 
 		// State Shortcuts
 		public bool Started => JobState >= EJobState.Started;
@@ -97,8 +100,13 @@ namespace Snowship.NJob
 			OnPriorityChanged?.Invoke(this, Priority);
 		}
 
+		public void SetQueuedWorker(Human worker) {
+			QueuedWorker = worker;
+		}
+
 		public void AssignWorker(Human worker) {
 			Worker = worker;
+			QueuedWorker = null;
 			OnWorkerAssigned?.Invoke(this, Worker);
 			ChangeJobState(worker == null ? EJobState.Returned : EJobState.Taken);
 			if (worker != null) {
@@ -150,15 +158,29 @@ namespace Snowship.NJob
 		}
 
 		protected virtual void OnJobFinished() {
-			foreach (ResourceAmount resourceAmount in RequiredResources) {
-				Worker.Inventory.ChangeResourceAmount(resourceAmount.Resource, -resourceAmount.Amount, false);
-			}
+			ConsumeRequiredResources();
 
 			SkillInstance skill = Worker.Skills.GetSkillFromJobType(Definition.Name); // TODO Skill Not Found
 			Debug.Log(skill);
 			skill?.AddExperience(Experience);
 
 			Worker.MoveToClosestWalkableTile(true);
+		}
+
+		protected virtual void ConsumeRequiredResources() {
+			if (RequiredResources.Count == 0) {
+				return;
+			}
+
+			// Resources the worker already carried were reserved in their own inventory when the job was assigned,
+			// so release them back first; otherwise they aren't in Inventory.resources and nothing is consumed
+			Worker.Inventory.ReleaseReservedResources(Worker);
+			foreach (ResourceAmount resourceAmount in RequiredResources) {
+				Worker.Inventory.ChangeResourceAmount(resourceAmount.Resource, -resourceAmount.Amount, false);
+			}
+		}
+
+		protected virtual void OnJobCancelled() {
 		}
 
 		protected virtual void OnJobReturned() {
@@ -234,7 +256,7 @@ namespace Snowship.NJob
 			if (JobState != EJobState.Ready) {
 				return false;
 			}
-			if (Worker != null) {
+			if (Worker != null || QueuedWorker != null) {
 				return false;
 			}
 			return true;
@@ -286,10 +308,30 @@ namespace Snowship.NJob
 			return null;
 		}
 
+		public void Cancel() {
+			if (closed) {
+				return;
+			}
+
+			(Worker ?? QueuedWorker)?.Jobs.AbandonJob(this);
+			OnJobCancelled();
+			Close();
+		}
+
 		public void Close() {
-			Object.Destroy(JobPreviewObject.gameObject);
+			if (closed) {
+				return;
+			}
+			closed = true;
+
+			GameManager.Get<TimeManager>().OnTimeChanged -= OnTimeChanged;
+			if (JobPreviewObject) {
+				Object.Destroy(JobPreviewObject);
+			}
 			GameManager.Get<JobManager>().RemoveJob(this);
-			Worker.Jobs.AssignJob(null);
+
+			// Returned sorts after Finished, so compare the state directly rather than using the Finished shortcut
+			Worker?.Jobs.OnJobClosed(this, JobState == EJobState.Finished);
 		}
 	}
 }

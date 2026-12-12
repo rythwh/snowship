@@ -192,31 +192,12 @@ namespace Snowship.NSelection
 			selecting = false;
 
 			if (selectionArea is { Count: > 0 }) {
-				foreach (Tile tile in selectionArea) {
-					// Create the blueprint before the job, so a failure doesn't leave a job (and its preview object) behind
-					Entity entity = null;
-					if (selectedJobParams is EntityBuildJobParams entityParams) {
-						try {
-							// TODO Pass the material chosen in the build menu once there is a material picker
-							entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, null, tile, entityParams.Rotation);
-						} catch (Exception e) {
-							Debug.LogException(e);
-							continue;
-						}
+				if (selectedJobDefinition is IJobSelectionCommand selectionCommand) {
+					selectionCommand.Execute(selectionArea);
+				} else {
+					foreach (Tile tile in selectionArea) {
+						CreateJobAtTile(tile);
 					}
-
-					IJob job;
-					if (selectedJobParams == null) {
-						job = Activator.CreateInstance(selectedJobType, tile) as IJob;
-					} else {
-						job = Activator.CreateInstance(selectedJobType, tile, selectedJobParams) as IJob;
-					}
-
-					if (job is EntityBuildJob entityBuildJob) {
-						entityBuildJob.InitializeEntity(entity);
-					}
-
-					jobM.AddJob(job);
 				}
 				selectionArea.Clear();
 			}
@@ -225,6 +206,37 @@ namespace Snowship.NSelection
 			firstTile = null;
 			secondTile = null;
 			previousSecondTile = null;
+		}
+
+		private void CreateJobAtTile(Tile tile) {
+			Entity entity = null;
+			IJob job = null;
+			try {
+				if (selectedJobParams is EntityBuildJobParams entityParams) {
+					// TODO Pass the material chosen in the build menu once there is a material picker
+					entity = blueprintBuilder.CreateBlueprint(entityRegistry, entityParams.JsonEntity.Id, null, tile, entityParams.Rotation);
+				}
+
+				if (selectedJobParams == null) {
+					job = Activator.CreateInstance(selectedJobType, tile) as IJob;
+				} else {
+					job = Activator.CreateInstance(selectedJobType, tile, selectedJobParams) as IJob;
+				}
+
+				if (job is EntityBuildJob entityBuildJob) {
+					entityBuildJob.InitializeEntity(entity);
+				}
+			} catch (Exception e) {
+				// Don't leave a half-made blueprint or job (and its preview object) behind
+				Debug.LogException(e);
+				job?.Close();
+				if (entity != null) {
+					blueprintBuilder.RemoveBlueprint(entityRegistry, entity);
+				}
+				return;
+			}
+
+			jobM.AddJob(job);
 		}
 
 		private void OnRotatePerformed(InputAction.CallbackContext context) {

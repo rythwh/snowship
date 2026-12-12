@@ -32,3 +32,4 @@ Decisions made, dead ends, things to watch.
 - [2026-09-28-commit-split.md](2026-09-28-commit-split.md): working tree split into 6 commits, Quick Start play-tested
 - [2026-09-28-entity-plan.md](2026-09-28-entity-plan.md): roadmap for finishing the entity system, new issues ENT-10 to ENT-16
 - [2026-09-28-entity-m1.md](2026-09-28-entity-m1.md): entity M1: blueprints place, render and turn opaque when built (ENT-1/2/3/4/10/14 fixed)
+- [2026-09-29-entity-m2.md](2026-09-29-entity-m2.md): entity M2: torches hauled, built and cancelled end-to-end; job lifecycle fixed (JOB-1 to 5, 9 to 12, RES-7, LIFE-6 to 8)

@@ -1,6 +1,6 @@
 # Plan: finish the entity system
 
-Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 next.** Tick tasks off and update the milestone status as work lands.
+Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 next.** Tick tasks off and update the milestone status as work lands.
 Issue details live in [../issues.md](../issues.md). This plan only orders them and says when each step
 counts as done. How the system works today is in [../systems/entity.md](../systems/entity.md).
 
@@ -10,11 +10,14 @@ buildable objects, one vertical slice at a time. Each milestone ends with someth
 in Play mode (Quick Start, with *Snowship Debug Settings → Use Entity System for Buildings* on).
 
 ## Where it stands
-- *After M1:* definitions load, and the build menu lists them behind the debug flag. Placing one
-  creates a translucent blueprint and an `EntityBuildJob`. A colonist "builds" it, and it turns
-  opaque.
-- The build is still free and uses the default work time (ENT-7, ENT-11). Built entities don't affect their tiles
-  (ENT-12). No gameplay system can find them (ENT-15).
+- *After M2:* with the debug flag on, placing an entity creates a translucent blueprint and an `EntityBuildJob`.
+  - A colonist reserves the cost, fetches it from a container, works for the entity's `BuildTime`, and the cost is consumed.
+  - The entity turns opaque and applies its building flags to its tile.
+  - *Remove → Cancel* removes blueprints and releases the reserved resources.
+- Still missing:
+  - layers, walls and connected sprites (M3)
+  - any gameplay use of built entities (ENT-15, M4)
+  - deconstructing a built entity
 - *Before M1*, placing anything threw (ENT-1 to ENT-3), left an orphan entity behind (ENT-10),
   and nothing rendered (ENT-4).
 
@@ -30,9 +33,8 @@ Two data facts make the first slices cheap:
 The mixed id formats (ENT-6) only appear in the `MaterialOptions` cost overrides on the *abstract*
 entities: wall, fence, furnace and splitting block.
 
-## Decisions to make first
-The recommended default is what the milestones below assume. Change a decision here before starting
-the milestone that depends on it.
+## Decisions
+**Decided 2026-09-29: the user chose the recommended option for all four (D1a, D2 legacy-now/bare-later, D3 MaterialOptions + material stats, D4 layer key on Building).** The table is kept for the reasoning. To change a decision, edit it here before starting the milestone that depends on it.
 
 | # | Decision | Options | Recommended | Needed by |
 |---|---|---|---|---|
@@ -82,26 +84,35 @@ The optional data validator was not added; it needs the `.asmdef` decision.
 The slice is `torch`: 1×1, walkable, no material choice, costs 2 Wood, and has a plain `-base` sprite, so it looks right before ENT-13. It won't emit light until M4.
 
 Prerequisites. Entity jobs go through the same `Close`/`ReturnJob`/`OnJobFinished` path as legacy jobs, so these are blockers, not side quests:
-- [ ] **JOB-1**, **JOB-2**, **JOB-3**: close/return re-entry and the null checks
-- [ ] **JOB-5**: consume the reserved resources. Otherwise building is free on both paths.
-- [ ] **JOB-4**: unsubscribe jobs from `OnTimeChanged` when they're removed
+- [x] **JOB-1**, **JOB-2**, **JOB-3**: close/return re-entry and the null checks
+- [x] **JOB-5**: consume the reserved resources. Otherwise building is free on both paths.
+- [x] **JOB-4**: unsubscribe jobs from `OnTimeChanged` when they're removed
+- [x] Found and fixed along the way: JOB-9 (a queued job could be taken twice), JOB-10 (double Started transition), JOB-11 (collect jobs dropped their parent), RES-7 (`TakeReservedResources` deducted twice), LIFE-6 (`SleepJob` stalled every colonist after the first night), LIFE-7/LIFE-8 (eating and fetching food), JOB-12 (crafting jobs dropped without releasing the worker)
 
 Entity work:
-- [ ] **D1 resolver**: one class, e.g. `EntityCostBridge` in `Assets/Code/Entity/Components/Cost/`, that turns `List<Ingredient>` into `List<ResourceAmount>` via `IResourceQuery.GetResourceByString`, and throws clearly on an unknown id.
-- [ ] **ENT-7 / ENT-11**, `EntityBuildJob`:
+- [x] **D1 resolver**: `EntityCostBridge` in `Assets/Code/Entity/Components/Cost/` turns `List<Ingredient>` into `List<ResourceAmount>` through `EResource` names, and throws clearly on an unknown id.
+- [x] **ENT-7 / ENT-11**, `EntityBuildJob` (the preview is hidden; legacy `TimeToBuild` was ported into `entities.json` as `BaseStats.BuildTime`):
   - fill `RequiredResources` from the entity's `RequiredResourcesComponent` through the bridge
   - call `SetTimeToWork` and set `Experience` from `StatService.TryGet(entity, EStat.BuildTime)`, falling back to a base stat or the definition default
   - set the `JobPreviewObject` sprite the same way `BuildJob.SetJobPreviewObject` does, or hide it and let `EntityView` draw the blueprint (pick one, so the object doesn't render twice)
-- [ ] **ENT-7**, cancel and remove: when an `EntityBuildJob` is cancelled or removed before it finishes, call `LocationService.Despawn` and `EntityRegistry.Remove`.
-- [ ] **ENT-12 (minimum)**: on finish, apply `BuildingComponent.Walkable`/`WalkSpeed` to the occupied tiles through a single entry point, which M3 grows into `EntityTileIndex`.
+- [x] **ENT-7**, cancel and remove (added a *Remove → Cancel* tool, `CancelJobDefinition`, since the refactor had left no way to cancel jobs): when an `EntityBuildJob` is cancelled or removed before it finishes, call `LocationService.Despawn` and `EntityRegistry.Remove`.
+- [x] **ENT-12 (minimum)**: `EntityTileService` puts a finished entity on its tiles, and `Tile` folds in walkable, blocks light and walk speed. Added `NoBuiltEntity` so entities can't stack. M3 grows this into a per-layer index.
 
 **Done when:** in Quick Start, a colonist picks up Wood, walks to the blueprint, works on it, and the torch turns opaque. The colony's Wood total drops by the cost. Cancelling a blueprint removes it. No console errors.
+
+**Result (2026-09-29):** passed. With a legacy chest holding the Wood (Quick Start has none):
+- The chest dropped by exactly 2 Wood per torch, and a torch without Wood waited.
+- The built tiles got walk speed 0.5.
+- Cancelling mid-haul returned the reservation and removed the blueprint.
+- A full in-game day of soak (including sleep) logged 0 errors.
+
+See the [devlog](../devlog/2026-09-29-entity-m2.md). Reusable test snippets are in `tools/playtest/`.
 
 ### M3: Walls, and multiple things on a tile
 Prerequisites:
 - [ ] **MAP-8**: sort the legacy object layers (`PostChangeObject` depends on the order)
 - [ ] **MAP-9**: split regions when a wall divides one. Walls break pathing without this.
-- [ ] Decisions **D3** and **D4** made
+- [x] Decisions **D3** and **D4** made (2026-09-29)
 
 Entity work:
 - [ ] **ENT-12**:

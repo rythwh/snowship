@@ -28,4 +28,4 @@ loaded from `Assets/Resources/Data/*.txt` (see [data.md](../data.md)).
 - **Totals:** every change triggers `ResourceManager.CalculateResourceTotals()`, which drives the job availability checks (`GetUnreservedContainerTotalAmount`).
 
 ## Open issues
-RES-1 to RES-6, JOB-5, MAT-2, CAR-1. See [issues.md](../issues.md).
+RES-1 to RES-6, MAT-2, CAR-1. Fixed 2026-09-29: JOB-5 (costs are consumed), RES-7 (`TakeReservedResources` double deduction). See [issues.md](../issues.md).

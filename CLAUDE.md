@@ -6,10 +6,12 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 
 ## ⚠ Current state (update this section when it changes)
 - **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start runs with 0 console errors. The only warning is the missing `ui_icon_job_EntityBuild` Addressables key (FLOW-6), which used to be an `InvalidKeyException`.
-- Everything from the 2026-09-28 session is committed on `main`: the Unity 6.6 upgrade, the entity work, `entities.json`, and the docs and tooling.
+- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap and M1 are committed on the `entity-system` branch; **M2 is uncommitted** there (2026-09-29).
 - The entity-build feature is still **work in progress**. **Active roadmap: `docs/plans/entity-system.md`**.
-  - Entity work happens on the `entity-system` branch. M1 is done there (2026-09-28): with the debug flag on, entity blueprints place, render translucent, and turn opaque when a colonist finishes the job.
-  - M2 (real costs, work time, cancel, tile effects) is next. It needs decisions D1–D4 and the JOB-1/2/3/5 fixes first.
+  - Entity work happens on the `entity-system` branch. M1 (2026-09-28) and M2 (2026-09-29) are done:
+    - With the debug flag on, colonists fetch the cost, build entities (cost consumed, tile walk speed applied), and *Remove → Cancel* removes blueprints.
+    - Along the way, the shared job lifecycle (close/return/cancel, resource consumption) and the sleep/eat/collect-food jobs were fixed. Legacy builds, sleep and food were checked in Play mode; crafting, trade and the other hauling jobs weren't.
+  - Decisions D1–D4 are settled (recommended options). M3 (layers, walls, bitmask sprites; MAP-8/MAP-9 first) is next.
 - The complete list of what's broken or unfinished is in **`docs/issues.md`**. Start there when planning.
 
 ## Project knowledge base: read before working
@@ -53,6 +55,7 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 | `tools/unity.sh status --json` | Is a live Editor connected? |
 | `tools/unity.sh pipeline list --json` | Running Editors, Pipeline package present?, Safe Mode? |
 | `tools/check-docs.sh` | Check that paths cited in the docs still exist |
+| `tools/playtest/*.cs` | `eval_file` snippets for Play-mode checks: spawn a Wood chest, place torches, unpause, status (see `tools/playtest/README.md`) |
 
 `tools/unity.sh` adds this project's `--project-path` in the Windows backslash form. The CLI matches no Editor for `/c/...` or `C:/...` paths, so use the wrapper rather than calling `unity` directly with a path.
 

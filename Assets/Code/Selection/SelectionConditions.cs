@@ -140,6 +140,15 @@ namespace Snowship.NSelection
 			return !SameLayerObject(tile, layer);
 		}
 
+		// TODO Compare layers once entities have them (ENT-12, M3)
+		public static bool NoBuiltEntity(Tile tile, int _) {
+			return tile.Entities.Count == 0;
+		}
+
+		public static bool HasJob(Tile tile, int _) {
+			return GameManager.Get<JobManager>().JobsAtTile(tile) is { Count: > 0 };
+		}
+
 		public static bool NoObjectWithTileAsNonPrimaryTile(Tile tile, int layer) {
 			return tile.GetObjectInstanceAtLayer(layer)?.tile == tile;
 		}

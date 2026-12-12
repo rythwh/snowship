@@ -74,8 +74,8 @@ namespace Snowship.NJob
 						break;
 					}
 					case CraftingObject craftingObject: {
-						foreach (CreateResourceJob createResourceJob in craftingObject.resources.Where(craftableResourceInstance => craftableResourceInstance.Job != null).Select(resource => resource.Job)) {
-							GameManager.Get<JobManager>().RemoveJob(createResourceJob);
+						foreach (CreateResourceJob createResourceJob in craftingObject.resources.Where(craftableResourceInstance => craftableResourceInstance.Job != null).Select(resource => resource.Job).ToList()) {
+							createResourceJob.Cancel();
 						}
 						break;
 					}

@@ -49,7 +49,15 @@ Components added at runtime, not from JSON:
 
 ## Services
 - **`CostService.ComputeFinalCost(entity)`** starts from the base recipe, applies a material override (by material, then by class) if the material has one, then applies any other `ICostProvider`s.
-- **`StatService.TryGet(entity, stat)`** returns `(base + Σadd) × Πmul` over the `IStatProvider` modifiers. Nothing calls it yet.
+- **`StatService.TryGet(entity, stat)`** returns `(base + Σadd) × Πmul` over the `IStatProvider` modifiers. `EntityBuildJob` uses it for `EStat.BuildTime`.
+  - Every buildable entity has a `BaseStats` component with `BuildTime`, ported from the legacy `objects.txt` `TimeToBuild`.
+  - Material modifiers apply on top, e.g. `wood` has a ×0.95 `BuildTime` modifier.
+- **`EntityCostBridge.ToResourceAmounts(ingredients)`** turns entity `Ingredient`s into legacy `ResourceAmount`s, so the job, hauling and inventory code can pay entity costs (decision D1).
+  - Ingredient ids must be `EResource` names (decision D2); anything else throws `KeyNotFoundException`.
+  - It is the only place that maps between the two resource models, so MAT-2 only has to replace this class.
+- **`EntityTileService.PlaceBuilt(entity)` / `RemoveBuilt(entity)`** add or remove a built entity on each tile in its `OccupiedTilesComponent`.
+  - `Tile.Entities` holds them. `Tile.PostChangeObject` and `SetWalkSpeed` fold in their `BuildingComponent` (walkable, blocks light, walk speed), the same way legacy objects are handled.
+  - Blueprints are never added.
 - **`BlueprintBuilder.CreateBlueprint(registry, defId, materialId, tile, rotation)`** does, in order:
   1. build the entity from its definition (unregistered)
   2. only if it has `MaterialOptions`: resolve the material from `IMaterialProvider.Registry`, add a `MaterialComponent`, and check `MaterialOptions.IsAllowed`
@@ -58,6 +66,7 @@ Components added at runtime, not from JSON:
   3. add `RequiredResourcesComponent(cost)` and `BlueprintMarkerComponent`
   4. `LocationService.MoveToTile`
   5. `EntityRegistry.Add`
+- **`BlueprintBuilder.RemoveBlueprint(registry, entity)`** despawns and unregisters a blueprint (on cancel, or when setting up its job fails).
 - **Rendering.**
   - `EntityViewManager` (MonoBehaviour, on its own root GameObject) creates an `EntityView` per entity. It is resolved eagerly from a `RegisterBuildCallback` in `EntityServiceInstaller`, because nothing injects it.
   - An `EntityView` positions itself from `WorldLocationComponent` (tile centre plus the `pivot_x`/`pivot_y` correction), loads its sprite from `RenderingComponent`, uses `SortingOrder.Object`, and draws at 50% alpha while the entity has a `BlueprintMarkerComponent`.
@@ -68,13 +77,25 @@ Components added at runtime, not from JSON:
 1. Enable *Snowship → Snowship Debug Settings → "Use Entity System for Buildings"*. The flag is stored in `PlayerPrefs` as `DebugSettings/Use Entity System for Buildings`.
 2. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category, leaving out the `Farm` and `Terraform` categories.
 3. Clicking one calls `SelectionManager.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(new EntityBuildJobParams(def))`.
-4. On drag-release, `SelectionManager.OnSelectCanceled`, for each tile:
-   - calls `BlueprintBuilder.CreateBlueprint(...)` with a null material (there's no picker yet)
-   - if that throws, logs the exception and skips the tile, so no job is created
-   - otherwise creates the `EntityBuildJob`, calls `InitializeEntity`, then `JobManager.AddJob`
-5. When the job finishes, `EntityBuildJob.OnJobFinished` removes the `BlueprintMarkerComponent`, and the view turns opaque.
-   - Confirmed in Play mode 2026-09-28.
-   - The job is free and has no effect on the tile yet (ENT-7, ENT-11, ENT-12).
+4. On drag-release, `SelectionManager.CreateJobAtTile` runs for each tile:
+   - It calls `BlueprintBuilder.CreateBlueprint(...)` with a null material (there's no picker yet).
+   - It creates the `EntityBuildJob` and calls `InitializeEntity(entity)`, which:
+     - fills `RequiredResources` from `RequiredResourcesComponent` via `EntityCostBridge`
+     - sets the work time and XP from `StatService` `BuildTime`
+     - hides the base job preview, since `EntityView` draws the blueprint
+   - Then `JobManager.AddJob`.
+   - If anything throws, the blueprint and job are removed again and the exception is logged.
+5. A colonist reserves the cost, collects it from containers (`CollectResourcesJob`), walks to the blueprint and works on it.
+6. On finish, `EntityBuildJob.OnJobFinished`:
+   - the base job consumes the resources
+   - the `BlueprintMarkerComponent` is removed, and the view turns opaque
+   - `EntityTileService.PlaceBuilt` applies the entity to its tiles (e.g. a torch sets walk speed 0.5)
+7. **Cancel:** *Remove → Cancel* drags over tiles, and `JobManager.CancelJobsAtTiles` calls `IJob.Cancel()`.
+   - Reservations are released, and any collect job in progress is closed.
+   - `EntityBuildJob.OnJobCancelled` removes the blueprint entity.
+   - Only blueprints are cancelled this way. There is no deconstruct job for built entities yet.
+
+Steps 5–7 were confirmed in Play mode on 2026-09-29, with Wood hauled from a legacy chest; see the [M2 devlog](../devlog/2026-09-29-entity-m2.md).
 
 ## Adding a component type
 1. Append a value to `EEntityComponent`. **Never reorder**: JSON stores the integer.
@@ -83,4 +104,4 @@ Components added at runtime, not from JSON:
 4. Update the Entities JSON editor if it needs a custom inspector: `Assets/Editor/JsonEditors/Editors/EntitiesEditor/JsonEntitiesEditorComponents.cs`.
 
 ## Open issues
-Open: ENT-5 to ENT-9, ENT-11, ENT-12, ENT-13, ENT-15, ENT-16, MAT-1, MAT-2, JOB-5 (resource bridging). Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. See [issues.md](../issues.md).
+Open: ENT-5, ENT-6, ENT-8, ENT-9, ENT-12 (partly), ENT-13, ENT-15, ENT-16, MAT-1, MAT-2. Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. Fixed in M2: ENT-7, ENT-11. See [issues.md](../issues.md).

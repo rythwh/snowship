@@ -25,11 +25,9 @@ namespace Snowship.NJob
 		}
 
 		protected override void OnJobFinished() {
+			// base.OnJobFinished consumes RequiredResources, so they aren't subtracted again here
 			base.OnJobFinished();
 
-			foreach (ResourceAmount resourceAmount in RequiredResources) {
-				Worker.Inventory.ChangeResourceAmount(resourceAmount.Resource, -resourceAmount.Amount, false);
-			}
 			Worker.Inventory.ChangeResourceAmount(CreateResource.resource, CreateResource.resource.amountCreated, false);
 
 			switch (CreateResource.creationMethod) {
@@ -45,6 +43,10 @@ namespace Snowship.NJob
 				default:
 					throw new ArgumentOutOfRangeException();
 			}
+			CreateResource.Job = null;
+		}
+
+		protected override void OnJobCancelled() {
 			CreateResource.Job = null;
 		}
 	}
