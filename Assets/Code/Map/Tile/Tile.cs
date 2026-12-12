@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Snowship.NMap.Models.Geography;
 using Snowship.NEntity;
@@ -53,8 +53,8 @@ namespace Snowship.NMap.NTile
 		public Dictionary<int, List<Tile>> shadowsTo = new Dictionary<int, List<Tile>>(); // Tiles that have shadows due to this tile
 		public Dictionary<int, List<Tile>> blockingShadowsFrom = new Dictionary<int, List<Tile>>(); // Tiles that have shadows that were cut short because this tile was in the way
 
-		public Dictionary<LightSource, float> lightSourceBrightnesses = new();
-		public LightSource primaryLightSource;
+		public Dictionary<ILightSource, float> lightSourceBrightnesses = new();
+		public ILightSource primaryLightSource;
 		public float lightSourceBrightness;
 
 		public Dictionary<int, ObjectInstance> objectInstances = new();
@@ -236,6 +236,8 @@ namespace Snowship.NMap.NTile
 
 			if (blocksLight != blockedLight) {
 				map.RecalculateLighting(new List<Tile>() { this }, true);
+				// Lights nearby may now reach further or less far, e.g. a wall was built next to a torch
+				LightCasting.RecastLightsNear(this);
 			}
 			if (walkable != wasWalkable) {
 				map.UpdateRegionsAtTile(this);
@@ -378,7 +380,7 @@ namespace Snowship.NMap.NTile
 			float nextHourBrightness = Mathf.Max((brightnessAtHour.ContainsKey(nextHour) ? brightnessAtHour[nextHour] : 1f), lightSourceBrightness);
 
 			if (primaryLightSource != null) {
-				sr.color = Color.Lerp(newColour, primaryLightSource.prefab.lightColour + (newColour * (brightnessAtHour.ContainsKey(hour) ? brightnessAtHour[hour] : 1f) * 0.8f), lightSourceBrightness);
+				sr.color = Color.Lerp(newColour, primaryLightSource.LightColour + (newColour * (brightnessAtHour.ContainsKey(hour) ? brightnessAtHour[hour] : 1f) * 0.8f), lightSourceBrightness);
 			} else {
 				sr.color = newColour;
 			}
@@ -399,13 +401,13 @@ namespace Snowship.NMap.NTile
 			SetColour(sr.color, hour);
 		}
 
-		public void AddLightSourceBrightness(LightSource lightSource, float brightness) {
+		public void AddLightSourceBrightness(ILightSource lightSource, float brightness) {
 			lightSourceBrightnesses.Add(lightSource, brightness);
 			lightSourceBrightness = lightSourceBrightnesses.Max(kvp => kvp.Value);
 			primaryLightSource = lightSourceBrightnesses.Aggregate((l, r) => l.Value > r.Value ? l : r).Key;
 		}
 
-		public void RemoveLightSourceBrightness(LightSource lightSource) {
+		public void RemoveLightSourceBrightness(ILightSource lightSource) {
 			lightSourceBrightnesses.Remove(lightSource);
 			if (lightSourceBrightnesses.Count > 0) {
 				lightSourceBrightness = lightSourceBrightnesses.Max(kvp => kvp.Value);

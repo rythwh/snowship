@@ -13,9 +13,9 @@ namespace Snowship.NJob
 
 	public class CollectResourcesJob : Job<CollectResourcesJobDefinition>
 	{
-		private Container Container { get; set; }
+		private IContainer Container { get; set; }
 
-		public CollectResourcesJob(Container container, List<ResourceAmount> requiredResources, IJob parentJob) : base(container.tile) {
+		public CollectResourcesJob(IContainer container, List<ResourceAmount> requiredResources, IJob parentJob) : base(container.Tile) {
 			Container = container;
 			RequiredResources.AddRange(requiredResources);
 			ParentJob = parentJob;

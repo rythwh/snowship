@@ -21,33 +21,44 @@ namespace Snowship.NJob
 		private NeedInstance sleepNeed;
 		private float startSleepNeedValue;
 		private float sleepTime;
-		private Bed bed;
+		private IBed bed;
 
 		public SleepJob(Tile tile) : base(tile) {
 			Description = "Sleeping.";
 		}
 
 		protected override void OnJobTaken() {
-			base.OnJobTaken();
+			// Choose the bed before base.OnJobTaken: the job starts on the worker's own tile, so the base goes straight on
+			// to Started (OnJobStarted) when the tile isn't changed first, and the bed was never occupied (LIFE-10)
 
-			bed = Bed.Beds
-				.Where(b => b.Occupant == null && b.tile.region == Worker.Tile.region)
-				.OrderByDescending(b => b.prefab.restComfortAmount)
-				.ThenByDescending(b => Path.RegionBlockDistance(Worker.Tile.regionBlock, b.tile.regionBlock, true, true, false))
+			// Most comfortable free bed, then the nearest
+			bed = GameManager.Get<IWorldObjectQuery>()
+				.GetBeds()
+				.Where(b => b.Occupant == null && b.Tile.region == Worker.Tile.region)
+				.OrderByDescending(b => b.ComfortAmount)
+				.ThenBy(b => Path.RegionBlockDistance(Worker.Tile.regionBlock, b.Tile.regionBlock, true, true, false))
 				.FirstOrDefault();
 
 			if (bed != null) {
-				ChangeTile(bed.tile);
+				ChangeTile(bed.Tile);
 			}
 
 			sleepNeed = Worker.Needs.Get(ENeed.Rest);
 			startSleepNeedValue = sleepNeed.GetValue();
-			sleepTime = SimulationDateTime.DayLengthSeconds * (8 / 24f) - (bed?.prefab.restComfortAmount).GetValueOrDefault(0);
+			// 8 in-game hours, in one-minute ticks, less the bed's comfort. The need drains to 0 over exactly this time (LIFE-11).
+			sleepTime = SimulationDateTime.DayLengthSeconds * (8 / 24f) - (bed?.ComfortAmount).GetValueOrDefault(0);
+			SetTimeToWork(sleepTime);
+
+			base.OnJobTaken();
 		}
 
 		protected override void OnJobStarted() {
 			base.OnJobStarted();
 
+			// Another colonist may have taken the bed on the way; then this one sleeps on the ground
+			if (bed != null && bed.Occupant != null && bed.Occupant != Worker) {
+				bed = null;
+			}
 			// There may be no free bed, in which case the colonist sleeps on the ground
 			bed?.StartSleeping(Worker);
 		}
@@ -61,15 +72,20 @@ namespace Snowship.NJob
 		protected override void OnJobReturned() {
 			base.OnJobReturned();
 
-			bed?.StopSleeping();
+			// Only free the bed if this colonist got into it; another may be asleep there
+			if (bed != null && bed.Occupant == Worker) {
+				bed.StopSleeping();
+			}
 		}
 
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 
 			if (bed != null) {
-				bed.StopSleeping();
-				Worker.Moods.AddMoodModifier(bed.prefab.restComfortAmount >= 10 ? MoodModifierEnum.WellRested : MoodModifierEnum.Rested);
+				if (bed.Occupant == Worker) {
+					bed.StopSleeping();
+				}
+				Worker.Moods.AddMoodModifier(bed.ComfortAmount >= 10 ? MoodModifierEnum.WellRested : MoodModifierEnum.Rested);
 			} else {
 				Worker.Moods.AddMoodModifier(MoodModifierEnum.SleptOnTheGround);
 			}

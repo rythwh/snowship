@@ -58,6 +58,7 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
   - Built entities sit in their own per-layer slots on the tile (see [entity.md](entity.md)) and are folded in the same way.
   - `PostChangeObject()` recomputes walkable/buildable/blocksLight, going up the layers so the highest layer decides `buildable`.
   - It recalculates lighting only when `blocksLight` changed, and regions only when `walkable` changed (either direction).
+  - When `blocksLight` changes it also recasts every light whose radius reaches the tile (`LightCasting.RecastLightsNear`), so a wall built or removed next to a torch moves its shadow. `Tile.SetTileType` doesn't go through `PostChangeObject`, so `MineJob` recasts itself.
 - **Regions at runtime** (`MapRuntime.Regions.cs`, `Map.UpdateRegionsAtTile`). Used by both object changes and `Tile.RedetermineRegion` (terrain, e.g. mining).
   - A region is a 4-way connected set of walkable tiles; unwalkable tiles have `region == null`. Pathing never cuts corners beside an unwalkable tile, so 4-way matches what colonists can reach.
   - **Becoming unwalkable:** the tile leaves its region. Flood fills grow from each walkable neighbour in turn and join when they meet; any fill that stops on its own is a cut-off part and gets a new `Region`. The work is proportional to the smaller side.
@@ -67,7 +68,7 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
 - **Lighting.**
   - `TimeManager.OnTimeChanged` → `Map.OnTimeChanged`, which re-colours the visible region blocks every 10 game minutes.
   - Shadows are precomputed for each of the 24 hours (`brightnessAtHour`, `shadowsFrom`/`shadowsTo`).
-  - `LightSource` objects add `lightSourceBrightnesses`.
+  - Lights (`ILightSource`: legacy `LightSource` or entity `LightComponent`) add `lightSourceBrightnesses`, keyed by the light. `LightCasting.Cast` is the shared algorithm: every tile within the radius with a clear line to the light. Its `litTiles` includes the light's own tile.
 - **Visibility and culling.**
   - Camera move or zoom calls `DetermineVisibleRegionBlocks`, a BFS outward from the centre block.
   - Tile GameObjects stay active; only colour updates are limited to visible blocks.

@@ -23,5 +23,17 @@ f spawn-wood-chest; f place-torches; f unpause; f entity-status
 | `open-wall-ring.cs` | After a ring is built: removes one wall the way a deconstruct would and mines one stone tile beside the colony, then reports the region merges, visibility and a path out of the ring |
 | `pick-wall-material.cs` | Clicks Granite in the Wall item's material row, then the Wall item, through their own click handlers; reports the label and the material `SelectionManager` will place |
 | `wall-status.cs` | Each wall (built/blueprint, material, integrity, tile flags, sprite) and whether the ring's inside is its own region |
+| `m4-place.cs` | Legacy chest (20 Wood, 4 Cloth), then a wooden_chest, wooden_bed and torch blueprint through the real placement code |
+| `m4-status.cs` | Each entity (built or not, chest contents, bed occupant, torch light), what `IWorldObjectQuery` sees, colony totals, colonists' jobs and Rest |
+| `m4-haul.cs` | Moves the legacy chest's Wood to the colonist nearest the entity chest (that can reach it) and runs `EmptyInventory`; the Wood should land in the entity chest |
+| `m4-wall-by-torch.cs` | A wall 2 tiles east of the built torch and a second torch; once built, the tile behind the wall goes dark |
+| `m4-sleep.cs` | Each colonist's sleep job (chosen bed, progress) and every bed's occupant. Uncomment `SET_REST` in a copy to make everyone tired |
+| `m4-roundtrip.cs` | Saves every entity, removes them all, loads them from the JSON and compares the second save and the world with the first (stations' orders and fuels included) |
+| `m4-craft-place.cs` | Legacy chest (10 Granite, 4 Iron Ore, 10 Coal), then a granite furnace blueprint through the real placement code |
+| `m4-craft.cs` | First run: orders 4 Iron at each built furnace and allows Coal. Later runs: each station's orders and craft, the colony's Iron, Iron Ore and Coal, and what colonists carry |
+| `station-panel-open.cs` | Selects the first built station the way a click on its tile does, so the station panel opens |
+| `station-panel-click.cs` | Presses one panel control through its real handler. Replace `ACTION` first (`add:Iron x2`, `fuel:Coal`, `active`, `mode:0:Keep`, `amount:0:+`, `remove:0`, `drag:2:0`) |
+| `station-panel-status.cs` | What the open panel shows (recipes, orders with mode, amount, progress and missing input, fuels with burn order) next to the station's state |
+| `station-panel-preview.cs` | Puts the station panel prefab on the canvas with sample recipes, orders and fuels (no presenter, no Addressables), to check its look in a capture. Run again to replace it |
 
-Written for the entity M2 ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)) and M3 ([devlog](../../docs/devlog/2026-12-12-entity-m3-walls.md)) checks. They reach private members by reflection, so they may need updating when the code changes.
+Written for the entity M2 ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)), M3 ([devlog](../../docs/devlog/2026-12-12-entity-m3-walls.md)) and M4 ([devlog](../../docs/devlog/2026-12-12-entity-m4-consumers-saving.md)) checks. Eval code can't name `JsonConvert` (two assemblies define it); use `EntitiesSaveData.ToJson`/`FromJson`. They reach private members by reflection, so they may need updating when the code changes.

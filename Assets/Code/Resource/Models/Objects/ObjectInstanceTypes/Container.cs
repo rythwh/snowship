@@ -6,11 +6,13 @@ using Snowship.NResource.NInventory;
 
 namespace Snowship.NResource
 {
-	public class Container : ObjectInstance, IInventoriable
+	public class Container : ObjectInstance, IContainer
 	{
 		public static readonly List<Container> containers = new();
 
 		public Inventory Inventory { get; private set; }
+
+		public Tile Tile => tile;
 
 		public Container(ObjectPrefab prefab, Variation variation, Tile tile, int rotationIndex) : base(prefab, variation, tile, rotationIndex) {
 			Inventory = new Inventory(this, prefab.maxInventoryWeight, prefab.maxInventoryVolume);

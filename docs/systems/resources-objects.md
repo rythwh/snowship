@@ -17,6 +17,7 @@ loaded from `Assets/Resources/Data/*.txt` (see [data.md](../data.md)).
 | `Assets/Code/Resource/Models/Objects/ObjectInstanceTypes/CraftingObject.cs` | Per-frame crafting: queues `CreateResourceJob`s according to `CraftableResourceInstance.CreationMethod` (SingleRun / MaintainStock / ContinuousRun) and the fuel priorities |
 | `Assets/Code/Resource/Models/Objects/ObjectInstanceTypes/Farm.cs` | Grows crops by brightness, precipitation and temperature; queues `HarvestFarmJob` |
 | `Assets/Code/Resource/Models/Plants/Plant.cs`, `Assets/Code/Resource/Models/Plants/PlantPrefab.cs` | Wild plants (trees, bushes, cacti); small plants grow on time ticks |
+| `Assets/Code/Resource/WorldObjects/` | The bridge to entities: `IContainer`, `IBed`, `ILightSource` (legacy `Container`/`Bed`/`LightSource` and the entity components both implement them), `IWorldObjectQuery` (`WorldObjectQuery`) and the shared `LightCasting` |
 | `Assets/Code/Resource/Systems/Inventory.cs` | Resource amounts + reservations (per `Human`), weight/volume limits, transfer helpers, change events |
 | `Assets/Code/Resource/Models/*Amount*.cs` | `ResourceAmount`, `ReservedResources`, `TradeResourceAmount`, `ConfirmedTradeResourceAmount`, `ResourceRange`, `PriorityResourceInstance`, `CraftableResourceInstance` |
 
@@ -26,6 +27,13 @@ loaded from `Assets/Resources/Data/*.txt` (see [data.md](../data.md)).
 - **`TakeReservedResources`:** transfers a human's reservations into their own inventory.
 - **`ReleaseReservedResources`:** returns them to `resources`.
 - **Totals:** every change triggers `ResourceManager.CalculateResourceTotals()`, which drives the job availability checks (`GetUnreservedContainerTotalAmount`).
+
+## Bridge to entities (frozen side, decision D6)
+The legacy object side gets bug fixes and these bridges only, no new features, until the cutover (plan M5) removes it.
+- **`IWorldObjectQuery`** merges each legacy static list with the matching built entity components: `GetContainers()`/`GetContainersInRegion()` (`Container.containers` + `ContainerComponent`), `GetBeds()` (`Bed.Beds` + `BedComponent`), `GetLightSources()` (`LightSource.lightSources` + `LightComponent`). It is the only class that does this merge.
+- Users: hauling and pickups (`Job.CalculateWorkerResourcePickups`, `EmptyInventoryJob`, `CollectResourcesJob`...), food and clothing (`CollectFoodJob`, `NeedUtilities`, `WearClothesJob`), `SleepJob`, `ResourceManager` totals, `Human.Die`, the debug console, and `LightCasting.RecastLightsNear`. Non-DI code reaches it through `GameManager.Get<IWorldObjectQuery>()`.
+- `ResourceManager` also recounts the totals when an entity container is built or taken off the map (`IEntityEvents`).
+- Not bridged: crafting objects (entity stations have their own `EntityCraftingService`; nothing live reaches legacy crafting, JOB-14), farms and trading posts (ENT-15). A built entity `trading_post` has a `ContainerComponent`, so for now it counts as a plain container.
 
 ## Open issues
 RES-1 to RES-6, MAT-2, CAR-1. Fixed 2026-09-29: JOB-5 (costs are consumed), RES-7 (`TakeReservedResources` double deduction). See [issues.md](../issues.md).

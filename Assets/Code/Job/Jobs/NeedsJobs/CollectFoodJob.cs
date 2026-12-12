@@ -18,22 +18,22 @@ namespace Snowship.NJob
 
 	public class CollectFoodJob : Job<CollectFoodJobDefinition>
 	{
-		private readonly Container container;
-		private List<Container> alreadyCheckedContainers;
+		private readonly IContainer container;
+		private List<IContainer> alreadyCheckedContainers;
 		private float nutritionTarget;
 
 		private Colonist colonist;
 
 		public CollectFoodJob(
 			Tile tile,
-			Container container,
-			List<Container> alreadyCheckedContainers,
+			IContainer container,
+			List<IContainer> alreadyCheckedContainers,
 			float nutritionTarget
 		) : base(
 			tile
 		) {
 			this.container = container;
-			this.alreadyCheckedContainers = alreadyCheckedContainers ?? new List<Container>();
+			this.alreadyCheckedContainers = alreadyCheckedContainers ?? new List<IContainer>();
 			this.nutritionTarget = nutritionTarget;
 
 			Description = "Finding something to eat.";
@@ -81,17 +81,17 @@ namespace Snowship.NJob
 			if (nutritionTarget <= 0) {
 				colonist.Jobs.ForceJob(new EatJob(Worker.Tile));
 			} else {
-				Container nextContainerToCheck = Container
+				IContainer nextContainerToCheck = GameManager.Get<IWorldObjectQuery>()
 					.GetContainersInRegion(Worker.Tile.region)
 					.Where(c => !alreadyCheckedContainers.Contains(c))
-					.OrderBy(c => Path.RegionBlockDistance(Worker.Tile.regionBlock, c.tile.regionBlock, true, true, false))
+					.OrderBy(c => Path.RegionBlockDistance(Worker.Tile.regionBlock, c.Tile.regionBlock, true, true, false))
 					.FirstOrDefault();
 				if (nextContainerToCheck == null) {
 					colonist.Jobs.ForceJob(new CollectFoodJob(colonist.Tile, null, alreadyCheckedContainers, nutritionTarget));
 					return;
 				}
 				alreadyCheckedContainers.Add(nextContainerToCheck);
-				colonist.Jobs.ForceJob(new CollectFoodJob(nextContainerToCheck.tile, nextContainerToCheck, alreadyCheckedContainers, nutritionTarget));
+				colonist.Jobs.ForceJob(new CollectFoodJob(nextContainerToCheck.Tile, nextContainerToCheck, alreadyCheckedContainers, nutritionTarget));
 			}
 		}
 	}

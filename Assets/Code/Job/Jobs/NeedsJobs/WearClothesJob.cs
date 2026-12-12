@@ -14,10 +14,10 @@ namespace Snowship.NJob
 
 	public class WearClothesJob : Job<WearClothesJobDefinition>
 	{
-		private readonly Container container;
+		private readonly IContainer container;
 		private readonly Clothing clothing;
 
-		public WearClothesJob(Tile tile, Container container, Clothing clothing) : base(tile) {
+		public WearClothesJob(Tile tile, IContainer container, Clothing clothing) : base(tile) {
 			this.container = container;
 			this.clothing = clothing;
 

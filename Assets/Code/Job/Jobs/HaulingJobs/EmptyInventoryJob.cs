@@ -14,9 +14,9 @@ namespace Snowship.NJob
 
 	public class EmptyInventoryJob : Job<EmptyInventoryJobDefinition>
 	{
-		private readonly Container container;
+		private readonly IContainer container;
 
-		public EmptyInventoryJob(Container container) : base(container.tile) {
+		public EmptyInventoryJob(IContainer container) : base(container.Tile) {
 			this.container = container;
 
 			Description = "Emptying inventory.";

@@ -64,6 +64,7 @@ namespace Snowship
 			MaterialServiceInstaller.Install(builder);
 
 			builder.RegisterEntryPoint<SelectionManager>(Lifetime.Singleton).AsSelf();
+			builder.RegisterEntryPoint<StationSelectionService>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<SettingsManager>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<SimulationManager>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<StateManager>(Lifetime.Singleton).AsSelf();

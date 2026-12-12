@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Snowship.NEntity;
@@ -18,7 +19,7 @@ namespace Snowship.NMaterial
 				: new List<JsonMaterialAmount>();
 
 			return new CraftableBlueprint(
-				args.GetStringOrDefault("craftWithEntities", string.Empty),
+				ParseStationIds(args.GetStringOrDefault("craftWithEntities", string.Empty)),
 				args.GetIntOrDefault("energyRequired", 0),
 				materialsToCraft,
 				args.GetIntOrDefault("time", 0),
@@ -26,19 +27,34 @@ namespace Snowship.NMaterial
 				args.GetBoolOrDefault("activeCrafting", true)
 			);
 		}
+
+		// "brick_former,furnace": the entity definition ids of the stations that make it
+		public static IReadOnlyList<string> ParseStationIds(string craftWithEntities)
+		{
+			return craftWithEntities
+				.Split(',', StringSplitOptions.RemoveEmptyEntries)
+				.Select(id => id.Trim())
+				.Where(id => id.Length > 0)
+				.ToList();
+		}
 	}
 
+	// A material's recipe. CraftingRecipeBook turns these into the recipes a station offers.
 	public class CraftableBlueprint : IItemTraitBlueprint
 	{
-		public string CraftWithEntities { get; }
+		// Entity definition ids, e.g. "furnace"
+		public IReadOnlyList<string> CraftWithEntities { get; }
 		public int EnergyRequired { get; }
 		public List<JsonMaterialAmount> MaterialsToCraft { get; }
+		// Game minutes of work
 		public int Time { get; }
+		// How many units one craft makes
 		public int Output { get; }
+		// False: the station would work unattended once loaded. Not implemented yet; every craft is worked (ENT-20).
 		public bool ActiveCrafting { get; }
 
 		public CraftableBlueprint(
-			string craftWithEntities,
+			IReadOnlyList<string> craftWithEntities,
 			int energyRequired,
 			List<JsonMaterialAmount> materialsToCraft,
 			int time,
@@ -58,7 +74,7 @@ namespace Snowship.NMaterial
 			MaterialRegistry materialRegistry = resolver.Resolve<IMaterialProvider>().Registry;
 
 			return new CraftableComponent(
-				new List<Entity>(), // TODO Get list of entities by name/id
+				CraftWithEntities,
 				EnergyRequired,
 				MaterialsToCraft.Select(jma => new MaterialAmount(materialRegistry.Get(jma.Id), jma.Amount)).ToList(),
 				Time,
@@ -70,7 +86,7 @@ namespace Snowship.NMaterial
 
 	public class CraftableComponent : IComponent
 	{
-		public List<Entity> CraftWithEntities { get; }
+		public IReadOnlyList<string> CraftWithEntities { get; }
 		public int EnergyRequired { get; }
 		public List<MaterialAmount> MaterialsToCraft { get; }
 		public int Time { get; }
@@ -78,7 +94,7 @@ namespace Snowship.NMaterial
 		public bool ActiveCrafting { get; }
 
 		public CraftableComponent(
-			List<Entity> craftWithEntities,
+			IReadOnlyList<string> craftWithEntities,
 			int energyRequired,
 			List<MaterialAmount> materialsToCraft,
 			int time,

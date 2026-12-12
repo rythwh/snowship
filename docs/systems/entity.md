@@ -1,18 +1,19 @@
 # Entity System (new, component-based world objects)
 
-> **Status: work in progress, not yet connected to gameplay.** It is meant to replace
+> **Status: work in progress, behind a debug flag.** Built entity beds, containers, lights and crafting stations are
+> used by sleep, hauling, lighting and crafting (M4, 2026-12-12); doors, farms and trading posts aren't yet. It is meant to replace
 > `ObjectPrefab`/`ObjectInstance` (see [resources-objects.md](resources-objects.md)). Everything
 > described here is committed (2026-09-28). Treat failures here as *unfinished*, not regressions.
 >
 > **The roadmap for finishing it is [../plans/entity-system.md](../plans/entity-system.md):** open
-> design decisions D1–D4 and milestones M1–M7, each with a Play-mode "done when" check.
+> design decisions D1–D6 and milestones M1–M7, each with a Play-mode "done when" check.
 
 ## Concepts
 - **`Entity`** (`Assets/Code/Entity/Entity.cs`): an id, the `DefinitionId` it was built from (e.g. `wall`), and a type→component dictionary. It also keeps cached lists of `IStatProvider` and `ICostProvider` components.
   - API: `AddComponent`, `TryGet<T>`, `Get<T>`, `Remove<T>`/`Remove(Type)`.
   - Components are keyed by their **runtime type** (`component.GetType()`), so there is at most one component per concrete class, and `TryGet<T>` must be asked for the concrete class (not an interface such as `ILocation`).
   - `OnComponentsChanged` fires after every add or remove. `EntityView` uses it to redraw.
-- **`IComponent`** (`Assets/Code/Entity/Components/IComponent.cs`): optional `OnAttach(Entity)` and `OnDetach()` default methods.
+- **`IComponent`** (`Assets/Code/Entity/Components/IComponent.cs`): optional `OnAttach(Entity)` and `OnDetach()` default methods. Components that need their entity (e.g. to find their tile) keep the one passed to `OnAttach`.
 - **`EntityRegistry`**: the live entity list, with `OnEntityCreated`/`OnEntityRemoved`. Entities are built first and then passed to `Add(entity)`, so `OnEntityCreated` listeners always see a fully built entity.
 - **Definitions** (`JsonEntity`, loaded from `Assets/StreamingAssets/BaseGame/Data/entities.json` by `JsonEntityService` into `JsonEntityRegistry`):
   - id, name, category and sub-category (these drive the build menu)
@@ -31,12 +32,15 @@
 | 1 BaseStats | `BaseStatsC` (in `Assets/Code/Materials/Stats/`) | `EStat` name → value: `BuildTime`, `Integrity`, `Flammability`, ... |
 | 2 MaterialOptions | `MaterialOptions` | `allowed.{classes,materials}`, `defaults.{class,material}`, `cost.{byClass,byMaterial}.<key>.{mode: ReplaceAll/Delta, recipe/add/remove}` |
 | 3 Building | `BuildingComponent` | `width, height, layer` (0 roof, 1 floor, 2 object; default 2), `blocks_light, walkable, buildable` (default true: can be built on), `walk_speed`; `GetFootprint(rotation)` |
-| 4 Bed | `BedComponent` | `comfort_amount` |
-| 5 Container | `ContainerComponent` (legacy `Inventory`) | `weight, volume` |
-| 6 Crafting | `CraftingComponent` (empty marker) | — |
+| 4 Bed | `BedComponent` (`IBed`) | `comfort_amount` (legacy `RestComfortAmount`) |
+| 5 Container | `ContainerComponent` (legacy `Inventory`; `IContainer`, saveable) | `weight, volume` (0 means no limit, like the legacy `Max`) |
+| 6 Crafting | `CraftingComponent` (orders, fuels, on/off; saveable) | — (its recipes come from `materials.json`, see Services) |
 | 7 Plant | `PlantComponent` | `growth_time_days, seed_resource, harvest_materials[]` (legacy `Resource` ids) |
 | 8 Quality | `QualityComponent` (`IStatProvider`) | `value_multiplier, build_work_multiplier` |
 | 9 Rendering | `RenderingComponent` | `sprite_mode` (`single`, `rotations`, `connected`), `sprite_path` (`Resources` path), `material_sprite_paths` (material id → path), `pivot_x, pivot_y` |
+| 10 Light | `LightComponent` (`ILightSource`) | `radius` (tiles), `colour` (hex without `#`, e.g. `E67E22`) |
+
+In `entities.json` the `type` is the enum **name** (`"type": "Rendering"`) since ENT-18; the loader still reads the old integers. So never rename a value, and keep appending rather than inserting.
 
 Components added at runtime, not from JSON:
 - `MaterialComponent` (the chosen material; stat and cost provider)
@@ -48,6 +52,17 @@ Components added at runtime, not from JSON:
 `LocationService` guarantees an entity has at most one location component.
 
 ## Services
+- **Built entities (`EntityProvider`: `IEntityQuery`, `IEntityEvents`).** An entity is *built* when it is on its tiles and has no `BlueprintMarkerComponent`.
+  - Query: `BuiltEntities`, `IsBuilt`, `GetBuiltComponents<T>()` (every built entity's T), `TryGetTile` (the anchor). By tile, use `Tile.GetEntityAtLayer` / `Tile.Entities`.
+  - Events: `OnEntityBuilt` and `OnEntityUnbuilt`, fired after the tiles are updated. `EntityTileService` is the only writer (`Place`, `Remove`, `Refresh` call `UpdateBuiltState`).
+  - Gameplay systems reach built entities through the legacy-side bridge `IWorldObjectQuery` (containers, beds, lights; see [resources-objects.md](resources-objects.md)), not directly.
+- **`EntityLightService`** casts a `LightComponent` when its entity is built and clears it when it is unbuilt. Casting is the legacy algorithm, shared through `LightCasting`.
+- **Crafting (`EntityCraftingService`, `Assets/Code/Entity/Crafting/`).** A station offers the recipes of the materials whose `Craftable` trait names its definition id in `craftWithEntities` (`CraftingRecipeBook`, built from `materials.json` on first use). `CraftingComponent` holds the player's orders in priority order (`ECraftMode`: `MakeCount`, `KeepStock`, `Forever`), the fuels it may burn (preferred first; none by default, as on legacy crafting objects) and on/off.
+  - Every game minute, each built station that is on and idle starts its first order that wants more and that the colony can supply. `CraftingPlanner` takes the inputs plus enough fuel for the recipe's energy, and an `EntityCraftJob` has the worker fetch them, work the recipe's `time` at the station, and carry the output away. One craft per station at a time; a `MakeCount` order goes when it is done.
+  - Inputs, outputs and fuels are legacy Resources through `MaterialResourceBridge` (material id → `EResource`, e.g. `baked_potato` → `BakedPotato`), the crafting counterpart of `EntityCostBridge`.
+  - Trap: the output stays in the worker's inventory. Colonists don't empty their inventory on their own (JOB-15), so only that colonist can use it until the player empties it.
+  - The player gives orders in `UIStationPanel`, opened by clicking a built station (`StationSelectionService`; see [ui.md](ui.md)).
+  - Not yet: unattended crafting (`activeCrafting: false`, ENT-20), the station's active sprite (ENT-21).
 - **`CostService.ComputeFinalCost(entity)`** starts from the base recipe, applies a material override (by material, then by class) if the material has one, then applies any other `ICostProvider`s.
 - **`StatService.TryGet(entity, stat)`** returns `(base + Σadd) × Πmul` over the `IStatProvider` modifiers. `EntityBuildJob` uses it for `EStat.BuildTime`.
   - Every buildable entity has a `BaseStats` component with `BuildTime`, ported from the legacy `objects.txt` `TimeToBuild`.
@@ -98,8 +113,7 @@ Components added at runtime, not from JSON:
 5. A colonist reserves the cost, collects it from containers (`CollectResourcesJob`), walks to the blueprint and works on it.
 6. On finish, `EntityBuildJob.OnJobFinished`:
    - the base job consumes the resources
-   - the `BlueprintMarkerComponent` is removed, and the view turns opaque
-   - `EntityTileService.Refresh` applies the now-built entity to its tiles (e.g. a torch sets walk speed 0.5, and a wall makes its tile unwalkable, blocks light and splits the region if it cuts one)
+   - `BlueprintBuilder.CompleteBuild` removes the `BlueprintMarkerComponent` (the view turns opaque) and calls `EntityTileService.Refresh`, which applies the now-built entity to its tiles (e.g. a torch sets walk speed 0.5, and a wall makes its tile unwalkable, blocks light and splits the region if it cuts one) and fires `OnEntityBuilt` (a torch starts to light)
 7. **Cancel:** *Remove → Cancel* drags over tiles, and `JobManager.CancelJobsAtTiles` calls `IJob.Cancel()`.
    - Reservations are released, and any collect job in progress is closed.
    - `EntityBuildJob.OnJobCancelled` removes the blueprint entity.
@@ -107,11 +121,22 @@ Components added at runtime, not from JSON:
 
 Steps 5–7 were confirmed in Play mode on 2026-09-29, with Wood hauled from a legacy chest; see the [M2 devlog](../devlog/2026-09-29-entity-m2.md). Walls (a 5×5 ring of wood and granite) were confirmed on 2026-12-12; see the [M3 devlog](../devlog/2026-12-12-entity-m3-walls.md).
 
+## Saving (decision D5)
+The rest of the game can't save yet (PERS-1), so nothing calls this outside the round-trip check until plan M7.
+- **`EntitySaveService.Save()`** returns `EntitiesSaveData` (`version`, `entities[]`); `ToJson`/`FromJson` read and write it. Each `EntitySaveData` holds:
+  - `id` (the `Entity.Id` when saved), `definition`, `material` (if any), the anchor tile's `x`/`y`, `rotation`, and `built`
+  - `components`: `ISaveableComponent.SaveKey` → that component's state. Everything else comes back from the definition.
+- **`Load(data)`** rebuilds each entity through `BlueprintBuilder.CreateBlueprint`, then `CompleteBuild` if it was built, then applies the component states. A blueprint gets its build job back through `IBlueprintJobFactory` (`EntityBuildJobFactory` in NJob, so the entity code doesn't depend on jobs). An entity that fails to load is logged and skipped. It returns saved id → new entity: ids are a per-session counter (`IdProvider<Entity>`), so a loaded entity gets a new `Id`, and anything that refers to another entity must go through this map.
+- **What is saved per component:** Container, its contents by `EResource` name. Reserved amounts are saved as plain contents, because reservations belong to jobs, which aren't saved. Bed: nothing (a `Human` has no id, so the occupant is left out; the colonist goes back to bed). Light: nothing (it has no on/off yet; it lights while built). Crafting: its orders (output, mode, amount), fuels, and `active` when off; the current craft isn't saved (the next minute starts one again), and an order or fuel for a material that no longer exists is dropped with a warning. Required resources: nothing (recomputed from the definition and material).
+- **Rule:** a component with state the definition can't give back implements `ISaveableComponent` in the same change, and the round-trip check (`tools/playtest/m4-roundtrip.cs`) covers it.
+
 ## Adding a component type
-1. Append a value to `EEntityComponent`. **Never reorder**: JSON stores the integer.
+1. Append a value to `EEntityComponent`. **Never rename or reorder**: JSON stores the name, and old files the integer.
 2. Create the component (`IComponent`) and a factory (`IJsonComponentFactory`) under `Assets/Code/Entity/Components/Definitions/`.
 3. Register the factory in `EntityServiceInstaller` (`builder.Register<IJsonComponentFactory, XFactory>(Lifetime.Singleton)`).
 4. Update the Entities JSON editor if it needs a custom inspector: `Assets/Editor/JsonEditors/Editors/EntitiesEditor/JsonEntitiesEditorComponents.cs`.
+5. If it has state the definition can't give back, implement `ISaveableComponent` (see Saving).
+6. If a gameplay system should find it, add it to `IWorldObjectQuery` (until the cutover) or query `IEntityQuery.GetBuiltComponents<T>()`.
 
 ## Open issues
-Open: ENT-5, ENT-8, ENT-9, ENT-15, ENT-17, MAT-1, MAT-2. Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. Fixed in M2: ENT-7, ENT-11. Fixed in M3: ENT-6, ENT-12, ENT-13, ENT-16. See [issues.md](../issues.md).
+Open: ENT-5, ENT-8, ENT-9, ENT-15 (doors, farms, trading posts left), ENT-17, ENT-19, ENT-20, ENT-21, JOB-15, MAT-1, MAT-2. Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. Fixed in M2: ENT-7, ENT-11. Fixed in M3: ENT-6, ENT-12, ENT-13, ENT-16. Fixed in M4: ENT-18. See [issues.md](../issues.md).

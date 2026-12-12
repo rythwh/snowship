@@ -74,16 +74,16 @@ namespace Snowship.NColonist {
 			need.ChangeValue(needIncreaseAmount + (NeedToSpecialValueFunctionMap.TryGetValue(need.prefab.type, out Func<NeedInstance, float> specialValueFunction) ? specialValueFunction(need) : 0));
 		}
 
-		public static Container FindClosestResourceAmountInContainers(Colonist colonist, ResourceAmount resourceAmount) {
+		public static IContainer FindClosestResourceAmountInContainers(Colonist colonist, ResourceAmount resourceAmount) {
 
-			List<Container> containersWithResourceAmount = new();
+			List<IContainer> containersWithResourceAmount = new();
 
-			foreach (Container container in Container.GetContainersInRegion(colonist.Tile.region)) {
+			foreach (IContainer container in GameManager.Get<IWorldObjectQuery>().GetContainersInRegion(colonist.Tile.region)) {
 				if (container.Inventory.ContainsResourceAmount(resourceAmount)) {
 					containersWithResourceAmount.Add(container);
 				}
 			}
-			return containersWithResourceAmount.OrderBy(container => Path.RegionBlockDistance(colonist.Tile.regionBlock, container.tile.regionBlock, true, true, false)).FirstOrDefault();
+			return containersWithResourceAmount.OrderBy(container => Path.RegionBlockDistance(colonist.Tile.regionBlock, container.Tile.regionBlock, true, true, false)).FirstOrDefault();
 		}
 
 		public static int FindAvailableResourceAmount(ResourceGroup.ResourceGroupEnum resourceGroup, Colonist colonist, bool worldTotal, bool includeOtherColonists) {

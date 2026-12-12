@@ -20,5 +20,10 @@ namespace Snowship.NEntity
 		{
 			return idToEntity[id];
 		}
+
+		public bool TryGet(string id, out JsonEntity jsonEntity)
+		{
+			return idToEntity.TryGetValue(id ?? string.Empty, out jsonEntity);
+		}
 	}
 }

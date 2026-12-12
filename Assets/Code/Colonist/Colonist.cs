@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Snowship.NMap.NTile;
 using Snowship.NColony;
@@ -40,13 +40,13 @@ namespace Snowship.NColonist {
 			}
 		}
 
-		public List<Container> FindValidContainersToEmptyInventory() {
-			return Container.GetContainersInRegion(Tile.region).Where(container => container.Inventory.UsedWeight() < container.Inventory.maxWeight && container.Inventory.UsedVolume() < container.Inventory.maxVolume).ToList();
+		public List<IContainer> FindValidContainersToEmptyInventory() {
+			return GameManager.Get<IWorldObjectQuery>().GetContainersInRegion(Tile.region).Where(container => container.Inventory.UsedWeight() < container.Inventory.maxWeight && container.Inventory.UsedVolume() < container.Inventory.maxVolume).ToList();
 		}
 
-		public void EmptyInventory(List<Container> validContainers) {
+		public void EmptyInventory(List<IContainer> validContainers) {
 			if (Inventory.UsedWeight() > 0 && Inventory.UsedVolume() > 0 && validContainers.Count > 0) {
-				Container closestContainer = validContainers.OrderBy(container => Path.RegionBlockDistance(container.tile.regionBlock, Tile.regionBlock, true, true, false)).ToList()[0];
+				IContainer closestContainer = validContainers.OrderBy(container => Path.RegionBlockDistance(container.Tile.regionBlock, Tile.regionBlock, true, true, false)).ToList()[0];
 				Jobs.ForceJob(new EmptyInventoryJob(closestContainer));
 			}
 		}
@@ -251,14 +251,14 @@ namespace Snowship.NColonist {
 			if (clothing == null || Inventory.resources.Find(ra => ra.Resource == clothing) != null) {
 				base.ChangeClothing(bodySection, clothing);
 			} else {
-				Container container = NeedUtilities.FindClosestResourceAmountInContainers(this, new ResourceAmount(clothing, 1));
+				IContainer container = NeedUtilities.FindClosestResourceAmountInContainers(this, new ResourceAmount(clothing, 1));
 				if (container == null) {
 					return;
 				}
 
 				ResourceAmount clothingToPickup = new(clothing, 1);
 				container.Inventory.ReserveResources(new List<ResourceAmount> { clothingToPickup }, this);
-				Jobs.ForceJob(new WearClothesJob(container.tile, container, clothing));
+				Jobs.ForceJob(new WearClothesJob(container.Tile, container, clothing));
 			}
 		}
 	}

@@ -13,19 +13,22 @@ namespace Snowship.NEntity
 		private readonly CostService costService;
 		private readonly LocationService locationService;
 		private readonly JsonEntityRegistry objectRegistry;
+		private readonly EntityTileService entityTileService;
 
 		public BlueprintBuilder(
 			JsonEntityLoader loader,
 			IMaterialProvider materialProvider,
 			CostService costService,
 			LocationService locationService,
-			JsonEntityRegistry objectRegistry
+			JsonEntityRegistry objectRegistry,
+			EntityTileService entityTileService
 		) {
 			this.loader = loader;
 			this.materialProvider = materialProvider;
 			this.costService = costService;
 			this.locationService = locationService;
 			this.objectRegistry = objectRegistry;
+			this.entityTileService = entityTileService;
 		}
 
 		/// <param name="materialId">Only used by entities with <see cref="MaterialOptions"/>. Null picks the entity's default material.</param>
@@ -47,6 +50,13 @@ namespace Snowship.NEntity
 
 			entityRegistry.Add(entity);
 			return entity;
+		}
+
+		// A blueprint becomes the built entity: by its build job when it finishes, or straight away when loaded as built
+		public void CompleteBuild(Entity entity)
+		{
+			entity.Remove<BlueprintMarkerComponent>();
+			entityTileService.Refresh(entity);
 		}
 
 		// For blueprints that are cancelled or fail to become a job. Despawn also takes the entity off its tiles.

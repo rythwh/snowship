@@ -13,9 +13,9 @@ namespace Snowship.NJob
 
 	public class PickupResourcesJob : Job<PickupResourcesJobDefinition>
 	{
-		private readonly Container container;
+		private readonly IContainer container;
 
-		public PickupResourcesJob(Container container) : base(container.tile) {
+		public PickupResourcesJob(IContainer container) : base(container.Tile) {
 			this.container = container;
 
 			Description = "Picking up some resources.";

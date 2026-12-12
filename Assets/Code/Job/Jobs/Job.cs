@@ -264,10 +264,10 @@ namespace Snowship.NJob
 
 		[CanBeNull]
 		public List<ContainerPickup> CalculateWorkerResourcePickups(Human worker, List<ResourceAmount> resourcesToPickup) {
-			List<Container> sortedContainersByDistance = Container.GetContainersInRegion(worker.Tile.region)
+			List<IContainer> sortedContainersByDistance = GameManager.Get<IWorldObjectQuery>().GetContainersInRegion(worker.Tile.region)
 				.OrderBy(container => Path.RegionBlockDistance(
 					worker.Tile.regionBlock,
-					container.tile.regionBlock,
+					container.Tile.regionBlock,
 					true,
 					true,
 					false))
@@ -277,7 +277,7 @@ namespace Snowship.NJob
 			if (sortedContainersByDistance.Count <= 0) {
 				return null;
 			}
-			foreach (Container container in sortedContainersByDistance) {
+			foreach (IContainer container in sortedContainersByDistance) {
 				List<ResourceAmount> resourcesToPickupAtContainer = new();
 				IEnumerable<ResourceAmount> matchingResourceInContainer = container.Inventory.resources
 					.Where(ra => resourcesToPickup

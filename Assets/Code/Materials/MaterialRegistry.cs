@@ -7,6 +7,10 @@ namespace Snowship.NMaterial
 	{
 		private readonly Dictionary<string, Material> byId;
 		private readonly Dictionary<string, List<Material>> byClass;
+		private readonly List<Material> all = new();
+
+		// In file order
+		public IReadOnlyList<Material> All => all;
 
 		public MaterialRegistry(IEnumerable<Material> materials)
 		{
@@ -14,6 +18,10 @@ namespace Snowship.NMaterial
 			byClass = new Dictionary<string, List<Material>>(StringComparer.OrdinalIgnoreCase);
 
 			foreach (Material material in materials) {
+				if (byId.ContainsKey(material.Id)) {
+					all.Remove(byId[material.Id]);
+				}
+				all.Add(material);
 				byId[material.Id] = material;
 				if (!byClass.TryGetValue(material.ClassId, out List<Material> classes)) {
 					classes = new List<Material>();

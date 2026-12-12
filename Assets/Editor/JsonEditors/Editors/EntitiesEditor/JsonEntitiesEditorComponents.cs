@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -46,6 +46,7 @@ namespace Snowship.NEditor
 			}, {
 				EEntityComponent.Container,
 				(component, args, materials) => {
+					// 0 means no limit
 					JsonEditorUtilities.IntField("weight", component.Data, args, 0);
 					JsonEditorUtilities.IntField("volume", component.Data, args, 0);
 				}
@@ -75,6 +76,13 @@ namespace Snowship.NEditor
 					DrawMaterialSpritePaths(component);
 					JsonEditorUtilities.FloatField("pivot_x", component.Data, args, 0.5f);
 					JsonEditorUtilities.FloatField("pivot_y", component.Data, args, 0.5f);
+				}
+			}, {
+				EEntityComponent.Light,
+				(component, args, materials) => {
+					JsonEditorUtilities.IntField("radius", component.Data, args, 0);
+					// Hex without '#', e.g. E67E22
+					JsonEditorUtilities.StringField("colour", component.Data, null, args, defaultValue: "FFFFFF");
 				}
 			}
 		};

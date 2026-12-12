@@ -8,6 +8,7 @@ namespace Snowship.NJob
 		public static void Install(IContainerBuilder builder) {
 			builder.RegisterEntryPoint<JobRegistry>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<JobManager>(Lifetime.Singleton).AsSelf();
+			builder.Register<EntityBuildJobFactory>(Lifetime.Singleton).AsImplementedInterfaces();
 		}
 	}
 }

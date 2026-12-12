@@ -27,6 +27,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - UI/Prefabs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a45563fcb7149248a5b8ba954155cfa
+    m_Address: UI/UIStationPanel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a541c95e0af0d146a178f25c200fd9b
     m_Address: UI/UIActionsPanel
     m_ReadOnly: 0
@@ -69,6 +74,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - UI/Prefabs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 585f21a5745bd0c4698e9e3a590d15cf
+    m_Address: UI/Element/UIStationRecipeElement
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 62be4476a9304cb44bf864b3a9d7dd2a
     m_Address: UI/Element/UINeedElement
     m_ReadOnly: 0
@@ -80,6 +90,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - UI/Prefabs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 92bdbde089dae6049af1821f9b3acb14
+    m_Address: UI/Element/UIStationOrderElement
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9dd8381cd844f7e4991e97dbbce532e2
     m_Address: UI/UISimulation
@@ -146,6 +161,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - UI/Prefabs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fbf95051df381b04880602bfd91c23b8
+    m_Address: UI/Element/UIStationFuelElement
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: e2a3f755bf78a09469378ac57b1c2f58, type: 2}

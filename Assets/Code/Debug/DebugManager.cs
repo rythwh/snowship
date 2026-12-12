@@ -46,6 +46,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 	private readonly ColonyManager colonyM;
 	private readonly PlanetManager planetM;
 	private readonly IResourceQuery resourceQuery;
+	private readonly IWorldObjectQuery worldObjectQuery;
 	private readonly TileManager tileM;
 
 	private bool debugEnabled = false;
@@ -68,6 +69,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		HumanManager humanM,
 		IColonistQuery colonistQuery,
 		IResourceQuery resourceQuery,
+		IWorldObjectQuery worldObjectQuery,
 		TileManager tileM
 	) {
 		this.caravanM = caravanM;
@@ -84,6 +86,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		this.humanM = humanM;
 		this.colonistQuery = colonistQuery;
 		this.resourceQuery = resourceQuery;
+		this.worldObjectQuery = worldObjectQuery;
 		this.tileM = tileM;
 	}
 
@@ -542,7 +545,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 								foreach (Colonist colonist in colonistQuery.Colonists) {
 									colonist.Inventory.ChangeResourceAmount(resource, amount, false);
 								}
-								foreach (Container container in Container.containers) {
+								foreach (IContainer container in worldObjectQuery.GetContainers()) {
 									container.Inventory.ChangeResourceAmount(resource, amount, false);
 								}
 								Output($"SUCCESS: Added {amount} {resource.name} to all colonists and all containers.");
@@ -596,7 +599,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 							Resource resource = resourceQuery.GetResources().Find(r => r.type.ToString() == parameters[0]);
 							if (resource != null) {
 								if (int.TryParse(parameters[1], out int amount)) {
-									foreach (Container container in Container.containers) {
+									foreach (IContainer container in worldObjectQuery.GetContainers()) {
 										container.Inventory.ChangeResourceAmount(resource, amount, false);
 									}
 								} else {

@@ -77,16 +77,6 @@ namespace Snowship.NResource
 			aosr = activeOverlay.GetComponent<SpriteRenderer>();
 			aosr.sortingOrder = sr.sortingOrder + 1;
 
-			if (prefab.blocksLight) {
-				foreach (LightSource lightSource in LightSource.lightSources) {
-					foreach (Tile objectTile in additionalTiles) {
-						if (lightSource.litTiles.Contains(objectTile)) {
-							lightSource.SetTileBrightnesses();
-						}
-					}
-				}
-			}
-
 			SetColour(tile.sr.color);
 
 			integrity = prefab.integrity;

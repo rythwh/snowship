@@ -10,7 +10,8 @@ using UnityEngine;
 
 namespace Snowship.NJob
 {
-	[RegisterJob("EntityBuild", "EntityBuild", "EntityBuild")]
+	// Uses the legacy Build icon (FLOW-6)
+	[RegisterJob("EntityBuild", "EntityBuild", "EntityBuild", IconName = "Build")]
 	public class EntityBuildJobDefinition : JobDefinition<EntityBuildJob>
 	{
 		// Placement depends on the entity's layer and footprint, so the checks live in EntityBuildJobParams
@@ -169,8 +170,7 @@ namespace Snowship.NJob
 			if (Entity == null) {
 				return;
 			}
-			Entity.Remove<BlueprintMarkerComponent>();
-			GameManager.Get<EntityTileService>().Refresh(Entity);
+			GameManager.Get<BlueprintBuilder>().CompleteBuild(Entity);
 		}
 
 		protected override void OnJobCancelled() {

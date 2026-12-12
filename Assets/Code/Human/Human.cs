@@ -152,7 +152,7 @@ namespace Snowship.NHuman
 		public override void Die() {
 			base.Die();
 
-			foreach (Container container in Container.containers) {
+			foreach (IContainer container in GameManager.Get<IWorldObjectQuery>().GetContainers()) {
 				container.Inventory.ReleaseReservedResources(this);
 			}
 			if (GameManager.Get<HumanManager>().selectedHuman == this) {

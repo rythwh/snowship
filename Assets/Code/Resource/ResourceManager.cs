@@ -9,6 +9,7 @@ using Snowship.NMap.NTile;
 using Snowship.NCaravan;
 using Snowship.NColonist;
 using Snowship.NColony;
+using Snowship.NEntity;
 using Snowship.NJob;
 using Snowship.NMap.Models.Geography;
 using Snowship.NPersistence;
@@ -36,6 +37,8 @@ namespace Snowship.NResource
 		private readonly CaravanManager caravanM;
 		private readonly ResourceLoader resourceLoader;
 		private readonly IResourceQuery resourceQuery;
+		private readonly IWorldObjectQuery worldObjectQuery;
+		private readonly IEntityEvents entityEvents;
 
 		public GameObject objectPrefab { get; private set; }
 
@@ -59,7 +62,9 @@ namespace Snowship.NResource
 			ColonyManager colonyM,
 			CaravanManager caravanM,
 			ResourceLoader resourceLoader,
-			IResourceQuery resourceQuery
+			IResourceQuery resourceQuery,
+			IWorldObjectQuery worldObjectQuery,
+			IEntityEvents entityEvents
 		)
 		{
 			this.timeM = timeM;
@@ -71,6 +76,8 @@ namespace Snowship.NResource
 			this.caravanM = caravanM;
 			this.resourceLoader = resourceLoader;
 			this.resourceQuery = resourceQuery;
+			this.worldObjectQuery = worldObjectQuery;
+			this.entityEvents = entityEvents;
 		}
 
 		public async UniTask StartAsync(CancellationToken cancellation = new CancellationToken())
@@ -88,6 +95,8 @@ namespace Snowship.NResource
 			ResourceVein.InitializeResourceVeins();
 
 			Inventory.AnyInventoryChanged += OnAnyInventoryChanged;
+			entityEvents.OnEntityBuilt += OnEntityBuiltOrUnbuilt;
+			entityEvents.OnEntityUnbuilt += OnEntityBuiltOrUnbuilt;
 		}
 
 		private async UniTask LoadObjectPrefab()
@@ -105,6 +114,9 @@ namespace Snowship.NResource
 		public void Dispose()
 		{
 			timeM.OnTimeChanged -= OnTimeChanged;
+			Inventory.AnyInventoryChanged -= OnAnyInventoryChanged;
+			entityEvents.OnEntityBuilt -= OnEntityBuiltOrUnbuilt;
+			entityEvents.OnEntityUnbuilt -= OnEntityBuiltOrUnbuilt;
 		}
 
 		private void OnTimeChanged(SimulationDateTime time)
@@ -129,6 +141,14 @@ namespace Snowship.NResource
 			}
 			foreach (CraftingObject craftingObject in CraftingObject.craftingObjectInstances) {
 				craftingObject.Update();
+			}
+		}
+
+		// An entity container joins or leaves the totals when it is built or taken off the map
+		private void OnEntityBuiltOrUnbuilt(Entity entity)
+		{
+			if (entity.TryGet(out ContainerComponent _)) {
+				CalculateResourceTotals();
 			}
 		}
 
@@ -160,7 +180,7 @@ namespace Snowship.NResource
 					}
 				}
 			}
-			foreach (Container container in Container.containers) {
+			foreach (IContainer container in worldObjectQuery.GetContainers()) {
 				foreach (ResourceAmount resourceAmount in container.Inventory.resources) {
 					resourceAmount.Resource.AddToWorldTotalAmount(resourceAmount.Amount);
 					resourceAmount.Resource.AddToContainerTotalAmount(resourceAmount.Amount);
@@ -216,7 +236,7 @@ namespace Snowship.NResource
 				}
 			}
 			if (containerInventory || containerReserved) {
-				foreach (Container container in Container.containers) {
+				foreach (IContainer container in worldObjectQuery.GetContainers()) {
 					if (containerInventory) {
 						foreach (ResourceAmount resourceAmount in container.Inventory.resources) {
 							ResourceAmount existingResourceAmount = returnResources.Find(ra => ra.Resource == resourceAmount.Resource);

@@ -14,9 +14,9 @@ namespace Snowship.NJob
 
 	public class TransferResourcesJob : Job<TransferResourcesJobDefinition>
 	{
-		private readonly Container container;
+		private readonly IContainer container;
 
-		public TransferResourcesJob(Container container, List<ResourceAmount> requiredResources) : base(container.tile) {
+		public TransferResourcesJob(IContainer container, List<ResourceAmount> requiredResources) : base(container.Tile) {
 			this.container = container;
 			RequiredResources.AddRange(requiredResources);
 

@@ -11,8 +11,15 @@ namespace Snowship.NEntity
 	[UsedImplicitly]
 	public class EntityTileService
 	{
+		private readonly EntityProvider entityProvider;
+
 		// Tiles whose entities changed. Entity views on these and the surrounding tiles may need a new connected sprite.
 		public event Action<IReadOnlyList<Tile>> OnTilesChanged;
+
+		public EntityTileService(EntityProvider entityProvider)
+		{
+			this.entityProvider = entityProvider;
+		}
 
 		public void Place(Entity entity)
 		{
@@ -23,6 +30,7 @@ namespace Snowship.NEntity
 				tile.AddEntity(entity, building.Layer);
 			}
 			OnTilesChanged?.Invoke(occupiedTiles.Tiles);
+			entityProvider.UpdateBuiltState(entity, true);
 		}
 
 		public void Remove(Entity entity)
@@ -34,6 +42,7 @@ namespace Snowship.NEntity
 				tile.RemoveEntity(entity);
 			}
 			OnTilesChanged?.Invoke(occupiedTiles.Tiles);
+			entityProvider.UpdateBuiltState(entity, false);
 		}
 
 		// Call after a placed entity changes in a way its tiles care about, e.g. a blueprint was built
@@ -46,6 +55,7 @@ namespace Snowship.NEntity
 				tile.PostChangeObject();
 			}
 			OnTilesChanged?.Invoke(occupiedTiles.Tiles);
+			entityProvider.UpdateBuiltState(entity, true);
 		}
 	}
 }

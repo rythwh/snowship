@@ -1,67 +1,30 @@
 ﻿using System.Collections.Generic;
 using Snowship.NMap.NTile;
-using Snowship.NMap;
-using Snowship.NTime;
 using UnityEngine;
 
 namespace Snowship.NResource
 {
-	public class LightSource : ObjectInstance
+	public class LightSource : ObjectInstance, ILightSource
 	{
 		public static List<LightSource> lightSources = new();
 
+		// Every tile this light brightens, its own included
 		public List<Tile> litTiles = new();
+
+		public Color LightColour => prefab.lightColour;
+		public int LightRadius => prefab.maxLightDistance;
+		public Tile LightTile => tile;
 
 		public LightSource(ObjectPrefab prefab, Variation variation, Tile tile, int rotationIndex) : base(prefab, variation, tile, rotationIndex) {
 			SetTileBrightnesses();
 		}
 
 		public void SetTileBrightnesses() {
-			RemoveTileBrightnesses();
-			List<Tile> newLitTiles = new();
-			foreach (Tile tile in GameManager.Get<IMapQuery>().Map.tiles) {
-				float distance = Vector2.Distance(tile.PositionGrid, this.tile.PositionGrid);
-				if (distance <= prefab.maxLightDistance) {
-					float intensityAtTile = Mathf.Clamp(prefab.maxLightDistance * (1f / Mathf.Pow(distance, 2f)), 0f, 1f);
-					if (tile != this.tile) {
-						bool lightTile = true;
-						Vector3 lightVector = obj.transform.position;
-						while ((obj.transform.position - lightVector).magnitude <= distance) {
-							Tile lightVectorTile = GameManager.Get<IMapQuery>().Map.GetTileFromPosition(lightVector);
-							if (lightVectorTile != this.tile) {
-								if (lightVectorTile.blocksLight /*GameManager.Get<IMapQuery>().Map.TileBlocksLight(lightVectorTile)*/) {
-									/*
-									if (!lightVectorTile.SurroundingTiles[EGridConnectivity.FourWay].Any(t => newLitTiles.Contains(t) && !tileM.map.TileBlocksLight(t))) {
-										lightTile = false;
-										break;
-									}
-									*/
-									lightTile = false;
-									break;
-								}
-							}
-							lightVector += (tile.obj.transform.position - obj.transform.position).normalized * 0.1f;
-						}
-						if (lightTile) {
-							tile.AddLightSourceBrightness(this, intensityAtTile);
-							newLitTiles.Add(tile);
-						}
-					} else {
-						this.tile.AddLightSourceBrightness(this, intensityAtTile);
-					}
-				}
-			}
-			GameManager.Get<IMapQuery>().Map.UpdateGlobalLighting(GameManager.Get<TimeManager>().Time.DecimalHour, true);
-			litTiles.AddRange(newLitTiles);
+			LightCasting.Cast(this, tile, obj.transform.position, prefab.maxLightDistance, litTiles);
 		}
 
 		public void RemoveTileBrightnesses() {
-			foreach (Tile tile in litTiles) {
-				tile.RemoveLightSourceBrightness(this);
-			}
-			litTiles.Clear();
-			tile.RemoveLightSourceBrightness(this);
-			GameManager.Get<IMapQuery>().Map.UpdateGlobalLighting(GameManager.Get<TimeManager>().Time.DecimalHour, true);
+			LightCasting.Clear(this, litTiles);
 		}
 	}
 }

@@ -27,6 +27,7 @@ Each screen is described by three classes in the folder `Assets/Code/UI/<Area>/M
 | `UIHumanInfoPanel` (tabs: needs/moods/skills, inventory, clothing, biography, trade) | `OnHumanSelected` |
 | `UIPauseMenu` | Escape (FLOW-3) |
 | `UITradeMenu` | `CaravanManager.SetSelectedCaravan` |
+| `UIStationPanel` (elements: `UIStationRecipeElement`, `UIStationOrderElement`, `UIStationFuelElement`) | Clicking a built crafting station (`StationSelectionService.OnStationSelected`, via `UISimulationPresenter`) |
 | `UIDebugConsole` | DebugMenu key (see [debug-and-tools.md](debug-and-tools.md)) |
 
 The **actions panel** (`Simulation/MVPE/UIActionsPanel/`) builds a button tree:
@@ -44,5 +45,10 @@ Leftover folders:
 4. Open it with `await uiM.OpenViewAsync<UIFoo>(parentPresenter)`.
 5. Unsubscribe everything in `OnClose`.
 
+## Prefabs built by code
+- The station panel and its elements are built by `Assets/Editor/UIBuilders/StationPanelPrefabBuilder.cs` (*Snowship → Build Station Panel Prefabs*). Re-running overwrites the prefabs in place: paths, GUIDs and Addressables entries stay, but changes made by hand in the prefabs are lost. Change the builder instead.
+- Trap: `white-round-corners.png` is imported at 256 pixels per unit, so at `pixelsPerUnitMultiplier` 1 its corners are only about 8 px. The builder takes a corner radius in pixels and works out the multiplier.
+- `tools/playtest/station-panel-preview.cs` shows the panel with sample rows in Play mode, without a presenter or Addressables, to check the look.
+
 ## Open issues
-FLOW-3 to FLOW-9. See [issues.md](../issues.md).
+FLOW-3, FLOW-4, FLOW-6 to FLOW-10. See [issues.md](../issues.md).

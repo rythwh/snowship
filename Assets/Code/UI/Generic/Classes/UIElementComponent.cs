@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Snowship.NUI {
 	public abstract class UIElementComponent : MonoBehaviour
 	{
-		private static RectTransform rectTransform = null;
+		private RectTransform rectTransform;
 		protected RectTransform RectTransform => rectTransform == null ? rectTransform = GetComponent<RectTransform>() : rectTransform;
 
 		public virtual UniTask OnCreate() {

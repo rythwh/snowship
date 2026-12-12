@@ -44,11 +44,8 @@ namespace Snowship.NJob
 
 			GameManager.Get<IMapQuery>().Map.RemoveTileBrightnessEffect(Tile);
 
-			foreach (LightSource lightSource in LightSource.lightSources) {
-				if (Vector2.Distance(Tile.PositionGrid, lightSource.obj.transform.position) <= lightSource.prefab.maxLightDistance) {
-					lightSource.SetTileBrightnesses();
-				}
-			}
+			// SetTileType doesn't go through PostChangeObject, so recast the lights here
+			LightCasting.RecastLightsNear(Tile);
 		}
 	}
 }

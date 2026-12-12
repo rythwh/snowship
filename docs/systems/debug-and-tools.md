@@ -33,7 +33,8 @@ Run these from Git Bash.
 | `tools/unity-log.sh errors` | Fallback when the Editor isn't reachable: de-duplicated compile errors from `Logs/Editor.log`, split into project vs packages (the log accumulates, so older errors stay in it) |
 | `tools/unity-log.sh exceptions` / `tail [N]` / `warnings` | Runtime exceptions, the log tail, project warnings |
 | `tools/check-docs.sh` | Fails if any path referenced from `docs/` or `CLAUDE.md` no longer exists |
-| `tools/playtest/*.cs` | Snippets for `command eval_file` in Play mode (spawn a Wood chest, place torches, unpause, status, cancel mid-haul). See `tools/playtest/README.md` |
+| `tools/playtest/*.cs` | Snippets for `command eval_file` in Play mode (spawn a Wood chest, place torches, unpause, status, cancel mid-haul, the M4 bed/chest/light checks and the entity save round-trip). See `tools/playtest/README.md` |
+| `tools/unity.sh command run_tests --mode EditMode --json` | Runs the EditMode tests in `Assets/Tests/EditMode/` (data and pure logic, TEST-1). `list_tests --mode EditMode` lists them |
 
 About `tools/unity.sh`:
 - It wraps the `unity` CLI (on PATH, installed in `%LOCALAPPDATA%\Unity\bin`).
@@ -46,7 +47,9 @@ Play-mode testing from the CLI (worked out 2026-09-28; see [the M1 devlog](../de
   - `return` a string to get output back.
   - Private members can be reached with reflection. That's how `SelectionManager.OnSelectCanceled` was driven, with a filled `selectionArea`, to simulate a mouse drag.
 - **Quick Start begins with the clock paused** (`TimeManager.Time.TimeModifier` = 0). Jobs aren't picked up until you unpause, from the UI or by calling the private `TimeManager.ChangeTimeModifier(1)` through reflection.
+- **`capture_game_view` without `--save_path` saves nothing**: it returns the PNG as base64 in the JSON (`data.result.base64`). Write the JSON to the scratchpad and decode it there.
 - **`capture_game_view --save_path` resolves paths against `Assets/`** (the authoring root) and refuses paths outside the project. A save path of Temp/x.png therefore lands in an Assets/Temp folder, and Unity imports it. Move the file out, then delete that folder, its .meta, and the .png.meta Unity generated.
+- **Leaving Play mode doesn't reload the domain**, so statics filled during Play (legacy registries such as `ResourceGroup.resourceGroups`) are still full in Edit mode. An EditMode test that runs a legacy loader must clear them first (`EntityDataTests` does).
 - A failed Pipeline command logs a console **error** (`Command '…' failed`). Don't mistake these for game errors when reading `console --level error`.
 
 Driving the live Editor needs two things:

@@ -9,6 +9,7 @@ namespace Snowship.NEntity
 		public static void Install(IContainerBuilder builder)
 		{
 			builder.RegisterEntryPoint<EntityRegistry>(Lifetime.Singleton).AsSelf();
+			builder.Register<EntityProvider>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 			builder.Register<LocationService>(Lifetime.Singleton).AsSelf();
 			builder.Register<StatService>(Lifetime.Singleton).AsSelf();
 			builder.Register<CostService>(Lifetime.Singleton).AsSelf();
@@ -25,6 +26,7 @@ namespace Snowship.NEntity
 			builder.Register<IJsonComponentFactory, PlantFactory>(Lifetime.Singleton);
 			builder.Register<IJsonComponentFactory, BuildingFactory>(Lifetime.Singleton);
 			builder.Register<IJsonComponentFactory, RenderingFactory>(Lifetime.Singleton);
+			builder.Register<IJsonComponentFactory, LightFactory>(Lifetime.Singleton);
 
 			builder.Register<JsonComponentFactoryRegistry>(Lifetime.Singleton).AsSelf();
 
@@ -34,6 +36,9 @@ namespace Snowship.NEntity
 			builder.Register<BlueprintBuilder>(Lifetime.Singleton).AsSelf();
 			builder.Register<EntityCostBridge>(Lifetime.Singleton).AsSelf();
 			builder.Register<EntityTileService>(Lifetime.Singleton).AsSelf();
+			builder.RegisterEntryPoint<EntityLightService>(Lifetime.Singleton);
+			builder.RegisterEntryPoint<EntityCraftingService>(Lifetime.Singleton).AsSelf();
+			builder.Register<EntitySaveService>(Lifetime.Singleton).AsSelf();
 
 			builder.RegisterComponentOnNewGameObject<EntityViewManager>(Lifetime.Singleton, "EntityViewManager");
 			// Nothing depends on EntityViewManager, so resolve it eagerly or its GameObject is never created

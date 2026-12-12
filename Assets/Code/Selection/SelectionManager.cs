@@ -48,6 +48,7 @@ namespace Snowship.NSelection
 		private Tile previousSecondTile;
 
 		public GameObject SelectionIndicatorPrefab { get; private set; }
+		public bool HasSelectedJob => selectedJobDefinition != null;
 		private HashSet<Tile> selectionArea = new();
 		private readonly Dictionary<Tile, GameObject> selectionIndicators = new();
 

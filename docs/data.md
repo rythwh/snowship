@@ -8,14 +8,15 @@ Read with `File.ReadAllText` from `Application.streamingAssetsPath` (desktop onl
 
 | File | Loaded by | Model | Notes |
 |---|---|---|---|
-| `Assets/StreamingAssets/BaseGame/Data/entities.json` | `JsonEntityService` (constructor) → `JsonEntityRegistry` | `JsonEntity` → `Entity` via `JsonEntityLoader` | 27 entity defs. `components[].type` is the **integer** value of `EEntityComponent`. Edited with *Snowship → Entities JSON Editor*. Data problems: ENT-6. |
-| `Assets/StreamingAssets/BaseGame/Data/materials.json` | `MaterialProvider.StartAsync` → `MaterialRegistry` | `JsonMaterial` → `Material` | 44 materials in classes fuels/metals/nature/ores/refined/stone/wood (`refined`: mudbrick, brick, compacted_snow, added 2026-12-12 for walls and furnaces). `traits[].type` is the **integer** `ETrait`; stat modifiers use integer `EStat`/`EStatOperation`. Edited with *Snowship → Materials JSON Editor*. |
+| `Assets/StreamingAssets/BaseGame/Data/entities.json` | `JsonEntityService` (constructor) → `JsonEntityRegistry` | `JsonEntity` → `Entity` via `JsonEntityLoader` | 27 entity defs. `components[].type` is the `EEntityComponent` **name** (e.g. `"Rendering"`; integers until ENT-18). Edited with *Snowship → Entities JSON Editor*. Data problems: ENT-6. |
+| `Assets/StreamingAssets/BaseGame/Data/materials.json` | `MaterialProvider.StartAsync` → `MaterialRegistry` | `JsonMaterial` → `Material` | 44 materials in classes fuels/metals/nature/ores/refined/stone/wood (`refined`: mudbrick, brick, compacted_snow, added 2026-12-12 for walls and furnaces). `traits[].type` is the `ETrait` name; stat modifiers use `EStat`/`EStatOperation` names. Edited with *Snowship → Materials JSON Editor*. |
 | `Assets/StreamingAssets/BaseGame/Data/location_names.json` | *nothing yet* | — | Duplicate of `names-locations.txt`, awaiting migration. |
 | `Assets/StreamingAssets/BaseGame/Entities/house.png` | *nothing* | — | Can't be loaded with `Resources.Load` (ENT-6). |
 
-> **Enum values are serialised as integers.** Only ever **append** to `EEntityComponent`, `ETrait`
-> (`Snowship.NMaterial.ETrait`), `EStat` and `EStatOperation`. Reordering or inserting silently
-> corrupts every JSON file.
+> **Enum values are serialised by name** (`StringEnumConverter` on the DTO properties, since ENT-18,
+> 2026-12-12). **Never rename** a value of `EEntityComponent`, `ETrait` (`Snowship.NMaterial.ETrait`), `EStat`
+> or `EStatOperation`: the files and entity saves store the names. The loader still accepts the old
+> integers, so keep appending rather than inserting too.
 
 ## Legacy text data: `Assets/Resources/Data/*.txt`
 These use an indentation-based `<Key>value` format parsed by `PersistenceUtilities.GetKeyValuePairsFromLines`

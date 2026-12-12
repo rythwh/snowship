@@ -8,7 +8,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 0,
+        "type": "Fuel",
         "data": {
           "energyPerUnit": 45
         }
@@ -24,7 +24,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 0,
+        "type": "Fuel",
         "data": {
           "energyPerUnit": 30
         }
@@ -40,9 +40,40 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 0,
+        "type": "Fuel",
         "data": {
           "energyPerUnit": 15
+        }
+      }
+    ]
+  },
+  {
+    "id": "charcoal",
+    "class": "fuels",
+    "weight": 44,
+    "volume": 63,
+    "value": 40,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Fuel",
+        "data": {
+          "energyPerUnit": 25
+        }
+      },
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "firewood",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "furnace",
+          "energyRequired": 20,
+          "time": 10,
+          "output": 2
         }
       }
     ]
@@ -56,7 +87,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
           "materialsToCraft": [
             {
@@ -64,7 +95,7 @@
               "amount": 1
             }
           ],
-          "craftWithEntities": "furnaces",
+          "craftWithEntities": "furnace",
           "energyRequired": 50,
           "time": 10,
           "activeCrafting": false,
@@ -82,7 +113,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
           "materialsToCraft": [
             {
@@ -90,7 +121,7 @@
               "amount": 1
             }
           ],
-          "craftWithEntities": "furnaces",
+          "craftWithEntities": "furnace",
           "energyRequired": 50,
           "time": 10,
           "activeCrafting": false,
@@ -108,9 +139,9 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
-          "craftWithEntities": "furnaces",
+          "craftWithEntities": "furnace",
           "energyRequired": 50,
           "time": 10,
           "activeCrafting": false,
@@ -134,7 +165,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
           "materialsToCraft": [
             {
@@ -142,7 +173,7 @@
               "amount": 1
             }
           ],
-          "craftWithEntities": "furnaces",
+          "craftWithEntities": "furnace",
           "energyRequired": 50,
           "time": 10,
           "activeCrafting": false,
@@ -160,7 +191,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
           "materialsToCraft": [
             {
@@ -168,7 +199,7 @@
               "amount": 1
             }
           ],
-          "craftWithEntities": "furnaces",
+          "craftWithEntities": "furnace",
           "energyRequired": 50,
           "time": 10,
           "activeCrafting": false,
@@ -185,8 +216,8 @@
     "value": 0,
     "modifiers": [
       {
-        "stat": 1,
-        "operation": 1,
+        "stat": "Value",
+        "operation": "Multiply",
         "value": 1.2
       }
     ],
@@ -283,6 +314,15 @@
     "traits": []
   },
   {
+    "id": "cotton",
+    "class": "nature",
+    "weight": 2,
+    "volume": 4,
+    "value": 5,
+    "modifiers": [],
+    "traits": []
+  },
+  {
     "id": "bronze_ore",
     "class": "ores",
     "weight": 2183,
@@ -344,8 +384,8 @@
     "value": 2,
     "modifiers": [
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 3.0
       }
     ],
@@ -395,18 +435,18 @@
     "value": 2,
     "modifiers": [
       {
-        "stat": 1,
-        "operation": 1,
+        "stat": "Value",
+        "operation": "Multiply",
         "value": 1.15
       },
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 4.0
       },
       {
-        "stat": 4,
-        "operation": 0,
+        "stat": "Flammability",
+        "operation": "Add",
         "value": -0.5
       }
     ],
@@ -429,8 +469,8 @@
     "value": 0,
     "modifiers": [
       {
-        "stat": 4,
-        "operation": 0,
+        "stat": "Flammability",
+        "operation": "Add",
         "value": -0.3
       }
     ],
@@ -480,8 +520,8 @@
     "value": 2,
     "modifiers": [
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 2.0
       }
     ],
@@ -505,7 +545,7 @@
     "modifiers": [],
     "traits": [
       {
-        "type": 0,
+        "type": "Fuel",
         "data": {
           "energyPerUnit": 8
         }
@@ -515,30 +555,30 @@
   {
     "id": "wood",
     "class": "wood",
-    "weight": 0,
-    "volume": 0,
-    "value": 0,
+    "weight": 50,
+    "volume": 100,
+    "value": 15,
     "modifiers": [
       {
-        "stat": 0,
-        "operation": 1,
+        "stat": "BuildTime",
+        "operation": "Multiply",
         "value": 0.95
       },
       {
-        "stat": 4,
-        "operation": 0,
+        "stat": "Flammability",
+        "operation": "Add",
         "value": 1
       }
     ],
     "traits": [
       {
-        "type": 0,
+        "type": "Fuel",
         "data": {
-          "energyPerUnit": 5
+          "energyPerUnit": 12
         }
       },
       {
-        "type": 1,
+        "type": "Craftable",
         "data": {
           "materialsToCraft": [
             {
@@ -554,6 +594,36 @@
     ]
   },
   {
+    "id": "firewood",
+    "class": "wood",
+    "weight": 25,
+    "volume": 50,
+    "value": 25,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Fuel",
+        "data": {
+          "energyPerUnit": 20
+        }
+      },
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "wood",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "splitting_block,splitting_log",
+          "time": 2,
+          "output": 2
+        }
+      }
+    ]
+  },
+  {
     "id": "mudbrick",
     "class": "refined",
     "weight": 3150,
@@ -561,12 +631,35 @@
     "value": 15,
     "modifiers": [
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 0.7
       }
     ],
-    "traits": []
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "mud",
+              "amount": 1
+            },
+            {
+              "id": "clay",
+              "amount": 1
+            },
+            {
+              "id": "straw",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "brick_former,furnace",
+          "time": 10,
+          "output": 10
+        }
+      }
+    ]
   },
   {
     "id": "brick",
@@ -576,17 +669,33 @@
     "value": 30,
     "modifiers": [
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 2.5
       },
       {
-        "stat": 0,
-        "operation": 1,
+        "stat": "BuildTime",
+        "operation": "Multiply",
         "value": 2.0
       }
     ],
-    "traits": []
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "clay",
+              "amount": 2
+            }
+          ],
+          "craftWithEntities": "furnace",
+          "energyRequired": 30,
+          "time": 10,
+          "output": 1
+        }
+      }
+    ]
   },
   {
     "id": "compacted_snow",
@@ -596,21 +705,288 @@
     "value": 1,
     "modifiers": [
       {
-        "stat": 3,
-        "operation": 1,
+        "stat": "Integrity",
+        "operation": "Multiply",
         "value": 0.5
       },
       {
-        "stat": 0,
-        "operation": 1,
+        "stat": "BuildTime",
+        "operation": "Multiply",
         "value": 4.0
       },
       {
-        "stat": 4,
-        "operation": 0,
+        "stat": "Flammability",
+        "operation": "Add",
         "value": 1
       }
     ],
     "traits": []
+  },
+  {
+    "id": "glass",
+    "class": "refined",
+    "weight": 6500,
+    "volume": 2500,
+    "value": 40,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "sand",
+              "amount": 2
+            }
+          ],
+          "craftWithEntities": "furnace",
+          "energyRequired": 50,
+          "time": 10,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "cloth",
+    "class": "textiles",
+    "weight": 40,
+    "volume": 40,
+    "value": 25,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Fuel",
+        "data": {
+          "energyPerUnit": 2
+        }
+      },
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "cotton",
+              "amount": 20
+            }
+          ],
+          "craftWithEntities": "gin",
+          "time": 5,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "potato",
+    "class": "food",
+    "weight": 150,
+    "volume": 150,
+    "value": 5,
+    "modifiers": [],
+    "traits": []
+  },
+  {
+    "id": "baked_potato",
+    "class": "food",
+    "weight": 150,
+    "volume": 150,
+    "value": 20,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "potato",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "furnace",
+          "energyRequired": 10,
+          "time": 15,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "apple",
+    "class": "food",
+    "weight": 85,
+    "volume": 60,
+    "value": 10,
+    "modifiers": [],
+    "traits": []
+  },
+  {
+    "id": "baked_apple",
+    "class": "food",
+    "weight": 85,
+    "volume": 60,
+    "value": 20,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "apple",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "furnace",
+          "energyRequired": 10,
+          "time": 15,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "gold_coin",
+    "class": "coins",
+    "weight": 35,
+    "volume": 10,
+    "value": 100,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "gold",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "anvil",
+          "time": 2,
+          "output": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "silver_coin",
+    "class": "coins",
+    "weight": 20,
+    "volume": 10,
+    "value": 75,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "silver",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "anvil",
+          "time": 2,
+          "output": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "bronze_coin",
+    "class": "coins",
+    "weight": 20,
+    "volume": 10,
+    "value": 50,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "bronze",
+              "amount": 1
+            }
+          ],
+          "craftWithEntities": "anvil",
+          "time": 2,
+          "output": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "sweater",
+    "class": "clothing",
+    "weight": 500,
+    "volume": 300,
+    "value": 100,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "cloth",
+              "amount": 5
+            }
+          ],
+          "craftWithEntities": "loom",
+          "time": 20,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "shirt",
+    "class": "clothing",
+    "weight": 200,
+    "volume": 150,
+    "value": 75,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "cloth",
+              "amount": 2
+            }
+          ],
+          "craftWithEntities": "loom",
+          "time": 15,
+          "output": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "small_backpack",
+    "class": "clothing",
+    "weight": 500,
+    "volume": 500,
+    "value": 50,
+    "modifiers": [],
+    "traits": [
+      {
+        "type": "Craftable",
+        "data": {
+          "materialsToCraft": [
+            {
+              "id": "cloth",
+              "amount": 10
+            }
+          ],
+          "craftWithEntities": "loom",
+          "time": 20,
+          "output": 1
+        }
+      }
+    ]
   }
 ]

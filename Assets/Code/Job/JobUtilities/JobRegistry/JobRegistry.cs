@@ -56,11 +56,11 @@ namespace Snowship.NJob
 
 				string jobName = attribute.JobName;
 
-				CreateJobDefinition(jobType, jobGroup, jobSubGroup, jobName);
+				CreateJobDefinition(jobType, jobGroup, jobSubGroup, jobName, attribute.IconName ?? jobName);
 			}
 		}
 
-		private void CreateJobDefinition(Type jobType, JobGroup jobGroup, JobGroup jobSubGroup, string jobName) {
+		private void CreateJobDefinition(Type jobType, JobGroup jobGroup, JobGroup jobSubGroup, string jobName, string iconName) {
 			IJobDefinition jobDefinition = Activator.CreateInstance(jobType, jobGroup, jobSubGroup, jobName) as IJobDefinition
 				?? throw new InvalidOperationException();
 
@@ -68,7 +68,7 @@ namespace Snowship.NJob
 			jobDefinitionTypeToDefinitionMap.Add(jobDefinition.GetType(), jobDefinition);
 			jobNameToDefinitionMap.Add(jobName, jobDefinition);
 
-			jobDefinition.SetIcon(LoadIcon(jobName)).Forget();
+			jobDefinition.SetIcon(LoadIcon(iconName)).Forget();
 		}
 
 		public IJobDefinition GetJobDefinition<TJob, TJobDefinition>() where TJobDefinition : class, IJobDefinition {

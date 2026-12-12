@@ -1,7 +1,9 @@
 ﻿using Cysharp.Threading.Tasks;
 using JetBrains.Annotations;
+using Snowship.NEntity;
 using Snowship.NHuman;
 using Snowship.NInput;
+using Snowship.NSelection;
 
 using Snowship.NState;
 using UnityEngine;
@@ -17,6 +19,7 @@ namespace Snowship.NUI
 		private readonly IHumanEvents humanEvents;
 		private readonly IHumanQuery humanQuery;
 		private readonly StateManager stateM;
+		private readonly IStationSelectionEvents stationSelectionEvents;
 
 		private int openedHumanTabIndex = 0;
 
@@ -26,7 +29,8 @@ namespace Snowship.NUI
 			UIManager uiM,
 			IHumanEvents humanEvents,
 			IHumanQuery humanQuery,
-			StateManager stateM
+			StateManager stateM,
+			IStationSelectionEvents stationSelectionEvents
 		) : base(view)
 		{
 			this.inputM = inputM;
@@ -34,6 +38,7 @@ namespace Snowship.NUI
 			this.humanEvents = humanEvents;
 			this.humanQuery = humanQuery;
 			this.stateM = stateM;
+			this.stationSelectionEvents = stationSelectionEvents;
 		}
 
 		public override async UniTask OnCreate() {
@@ -44,10 +49,12 @@ namespace Snowship.NUI
 			await SetupChildUIs();
 
 			humanEvents.OnHumanSelected += async human => await OnHumanSelected(human);
+			stationSelectionEvents.OnStationSelected += OnStationSelected;
 		}
 
 		public override void OnClose() {
 			inputM.InputSystemActions.Simulation.Escape.performed -= OnEscapePerformed;
+			stationSelectionEvents.OnStationSelected -= OnStationSelected;
 		}
 
 		private async void OnEscapePerformed(InputAction.CallbackContext callbackContext) {
@@ -81,6 +88,14 @@ namespace Snowship.NUI
 			if (await uiM.ReopenView<UIHumanInfoPanel>(this, parameters) is UIHumanInfoPanelPresenter presenter) {
 				presenter.OnTabIndexOpened += OnHumanTabIndexOpened;
 			}
+		}
+
+		private async void OnStationSelected(CraftingComponent station) {
+			if (station == null) {
+				uiM.CloseView<UIStationPanel>();
+				return;
+			}
+			await uiM.ReopenView<UIStationPanel>(this, new UIStationPanelParameters(station));
 		}
 
 		private void OnHumanTabIndexOpened(int index) {

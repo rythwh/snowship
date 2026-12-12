@@ -34,3 +34,7 @@ Decisions made, dead ends, things to watch.
 - [2026-09-28-entity-m1.md](2026-09-28-entity-m1.md): entity M1: blueprints place, render and turn opaque when built (ENT-1/2/3/4/10/14 fixed)
 - [2026-09-29-entity-m2.md](2026-09-29-entity-m2.md): entity M2: torches hauled, built and cancelled end-to-end; job lifecycle fixed (JOB-1 to 5, 9 to 12, RES-7, LIFE-6 to 8)
 - [2026-12-12-entity-m3-walls.md](2026-12-12-entity-m3-walls.md): entity M3: walls built, connected and splitting regions; entity layers; material picker (MAP-8/9, ENT-6/12/13/16)
+- [2026-12-12-design-review.md](2026-12-12-design-review.md): design review after M3: saving moves into M4, cutover moves up to M5 (D5, D6); ENT-18, TEST-1, MAP-15 added
+- [2026-12-12-entity-m4-consumers-saving.md](2026-12-12-entity-m4-consumers-saving.md): entity M4 part 1: beds, containers and lights used by gameplay, entity save round-trip (ENT-18, LIFE-10, LIFE-11, MAP-16 fixed; first EditMode tests, TEST-1)
+- [2026-12-12-entity-m4-crafting.md](2026-12-12-entity-m4-crafting.md): entity M4 crafting engine: stations craft the materials.json recipes, furnace and splitting block buildable (FLOW-6 icon part fixed; JOB-14, JOB-15, ENT-20, ENT-21 new)
+- [2026-12-12-entity-m4-crafting-panel.md](2026-12-12-entity-m4-crafting-panel.md): entity M4 crafting panel: click a station to give it orders; prefabs built by an Editor script; play-tested (FLOW-5 fixed)

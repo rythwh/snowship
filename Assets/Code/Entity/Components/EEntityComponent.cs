@@ -11,6 +11,7 @@
 		Crafting,
 		Plant,
 		Quality,
-		Rendering
+		Rendering,
+		Light
 	}
 }

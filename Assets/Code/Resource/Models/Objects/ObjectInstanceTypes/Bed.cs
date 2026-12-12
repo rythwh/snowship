@@ -4,11 +4,13 @@ using Snowship.NHuman;
 
 namespace Snowship.NResource
 {
-	public class Bed : ObjectInstance
+	public class Bed : ObjectInstance, IBed
 	{
 		public static readonly List<Bed> Beds = new();
 
-		public Human Occupant;
+		public Human Occupant { get; private set; }
+		public Tile Tile => tile;
+		public float ComfortAmount => prefab.restComfortAmount;
 
 		public Bed(
 			ObjectPrefab prefab,

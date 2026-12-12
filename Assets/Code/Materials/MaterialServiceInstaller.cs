@@ -13,6 +13,7 @@ namespace Snowship.NMaterial
 			builder.Register<ItemTraitFactoryRegistry>(Lifetime.Singleton).AsSelf().AsImplementedInterfaces();
 
 			builder.RegisterEntryPoint<MaterialProvider>(Lifetime.Singleton).AsSelf();
+			builder.Register<MaterialResourceBridge>(Lifetime.Singleton).AsSelf();
 		}
 	}
 }
