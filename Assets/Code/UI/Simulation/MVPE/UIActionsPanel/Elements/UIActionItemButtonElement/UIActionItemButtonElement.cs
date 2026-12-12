@@ -50,15 +50,24 @@ namespace Snowship.NUI
 		}
 
 		public UniTask<UIActionItemButtonElement> AddVariation(ObjectPrefab prefab, Variation variation) {
+			return AddVariation(variation.name, prefab.GetBaseSpriteForVariation(variation));
+		}
+
+		// A sub-button in the row that right-click opens (legacy variations, entity materials)
+		public UniTask<UIActionItemButtonElement> AddVariation(string variationName, Sprite variationIcon) {
 			hasVariations = true;
-			return Component.AddVariation(prefab, variation);
+			return Component.AddVariation(variationName, variationIcon);
 		}
 
 		public void SetVariation(ObjectPrefab prefab, Variation variation, UIActionItemButtonElement variationButton) {
 			prefab.SetVariation(variation);
+			SetVariation(prefab.selectedVariation.instanceName, prefab.GetBaseSpriteForVariation(variation), variationButton);
+		}
 
-			itemName = prefab.selectedVariation.instanceName;
-			itemIcon = prefab.GetBaseSpriteForVariation(variation);
+		// Shows the picked variation on this button and closes the row
+		public void SetVariation(string name, Sprite icon, UIActionItemButtonElement variationButton) {
+			itemName = name;
+			itemIcon = icon;
 
 			Component.SetItemName(itemName);
 			Component.SetItemIcon(itemIcon);

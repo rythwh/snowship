@@ -84,6 +84,8 @@ Components added at runtime, not from JSON:
 1. Enable *Snowship → Snowship Debug Settings → "Use Entity System for Buildings"*. The flag is stored in `PlayerPrefs` as `DebugSettings/Use Entity System for Buildings`.
 2. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category, leaving out the `Farm` and `Terraform` categories.
 3. Clicking one calls `SelectionManager.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(new EntityBuildJobParams(def))`.
+   - An entity with `MaterialOptions` gets the legacy variation row: right-click opens one button per material (`EntityBuildJobParams.GetMaterialIds`: the listed materials in order, then members of allowed classes), each showing that material's sprite.
+   - Picking one calls `SetMaterial` and renames the item (e.g. "Granite Wall"). The pick is kept for later drags; it starts at the default material.
 4. On drag-release, `SelectionManager.CreateJobAtTile` runs for each tile:
    - Placement was already checked by `EntityBuildJobParams`: every footprint tile must be walkable, buildable and plant-free, with nothing on the entity's layer (legacy object, entity or blueprint, or a job on that layer). It is checked again just before each blueprint is created, because an earlier one in the same drag may overlap.
    - It calls `BlueprintBuilder.CreateBlueprint(...)` with `EntityBuildJobParams.MaterialId` (null means the default material). The job's `Layer` is the entity's layer, the same numbering as legacy `BuildJob`.

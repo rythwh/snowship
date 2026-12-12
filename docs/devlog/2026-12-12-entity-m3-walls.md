@@ -1,4 +1,4 @@
-# 2026-12-12: Entity M3 (part 1): walls, layers and region splitting
+# 2026-12-12: Entity M3: walls, layers, region splitting and the material picker
 
 ## Goal
 Continue the entity roadmap ([plan](../plans/entity-system.md)) with M3: walls that connect, block light and colonists,
@@ -44,6 +44,11 @@ The user chose to let wall blueprints connect visually (to each other and to bui
   - new `spawn-wall-chest.cs`, `place-wall-ring.cs`, `wall-status.cs`, `open-wall-ring.cs`
   - `cancel-mid-haul.cs` uses `NoSameLayerEntity`; `place-torches.cs` picks tiles with the params' conditions (the definition's are now empty)
 
+- **Material picker** (after M3 part 1 was committed as `ad07a96`). The user chose the legacy variation row over a row that opens on left-click.
+  - `UIActionItemButtonElement` has `AddVariation(name, sprite)` and `SetVariation(name, sprite, button)`; the legacy `ObjectPrefab` overloads call them. `UIActionItemButtonElementComponent.AddVariation` takes a name and sprite.
+  - `UIActionsPanelPresenter` injects `IMaterialProvider` and waits for it before building the entity menu. `SetupIndividualEntityBuildButton` adds one sub-button per material from `EntityBuildJobParams.GetMaterialIds`, each with `GetPreviewSprite(material)`; a pick calls `SetMaterial` and renames the item "<Material> <Name>".
+  - `tools/playtest/pick-wall-material.cs`.
+
 ## Verification
 - `tools/unity.sh recompile`: 0 errors, 0 warnings after each step.
 - Play mode, Quick Start, *Use Entity System for Buildings* on:
@@ -62,6 +67,7 @@ The user chose to let wall blueprints connect visually (to each other and to bui
   - Removing one built wall (as a deconstruct would) took the regions from 2 back to 1. The gap became walkable and stopped blocking light, all 9 inside tiles stayed visible, and a path from inside to outside went from none to 10 tiles.
   - Mining a stone tile beside the colony (`SetTileType` with `redetermineRegion`) joined it to the colony region (2469 → 2470 tiles) with no new region, and it stayed visible.
   - 0 console errors.
+- Material picker, Play mode: the Wall item read "Wood Wall" with a row of Wood, Mudbrick, Brick, Granite, Basalt, Sandstone, Compacted Snow. Clicking Granite through the button's own handler renamed it "Granite Wall" and closed the row, and selecting Wall gave `material=granite` with the granite preview sprite. A screen capture with the row open showed each material's wall sprite. 0 console errors. Real mouse clicks weren't used.
 - No map-generation step calls `SetTileType` with `redetermineRegion: true`, so generation never runs the new region code.
 - **First run found two problems:**
   - The split copied `Region.Visible` (always false, MAP-13), which hid the enclosed tiles. Fixed: a split leaves tile visibility alone.
@@ -70,7 +76,6 @@ The user chose to let wall blueprints connect visually (to each other and to bui
   - Rotation sprites in Play mode (beds, chairs, doors).
   - Multi-tile footprints (only gin is 2×1, and it's single-sprite).
   - Layer stacking, e.g. a chair on a built floor.
-  - The material picker, which doesn't exist yet.
   - Tile-colour following was seen in a second capture on a new map, which also passed the ring check. Changes over a full day/night cycle weren't watched.
 
 ## Issues
@@ -79,7 +84,7 @@ The user chose to let wall blueprints connect visually (to each other and to bui
 - ENT-5 updated: only `plant` has variations now.
 
 ## Follow-ups / notes for next time
-- M3 still needs the material picker. It's UI, so show the user a concept first. `EntityBuildJobParams.SetMaterial` is ready for it.
+- The item button's required-resources area is still unused (legacy TODO), so the picker shows no cost.
 - `GetSelectionArea` passes the *definition's* layer to every condition. Per-item layers must live in the params.
 - Material modifiers are global: a granite furnace also gets ×4 integrity. That's intended by D3, but worth knowing when tuning.
 - Compacted snow keeps the legacy `Flammability 1`, which looks like a data slip.

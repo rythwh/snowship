@@ -58,11 +58,11 @@ namespace Snowship.NUI
 			selectedIndicator.SetActive(active);
 		}
 
-		public async UniTask<UIActionItemButtonElement> AddVariation(ObjectPrefab prefab, Variation variation) {
+		public async UniTask<UIActionItemButtonElement> AddVariation(string variationName, Sprite variationIcon) {
 			variationIndicatorImage.gameObject.SetActive(true);
 			buttonLayoutGroup.padding.right = 12;
 
-			UIActionItemButtonElement variationButton = new(variation.name, prefab.GetBaseSpriteForVariation(variation));
+			UIActionItemButtonElement variationButton = new(variationName, variationIcon);
 			await variationButton.OpenAsync(variationsLayoutGroup.transform);
 			return variationButton;
 		}

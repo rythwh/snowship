@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using JetBrains.Annotations;
 using Snowship.NEntity;
 using Snowship.NJob;
+using Snowship.NMaterial;
 using Snowship.NResource;
 using Snowship.NSelection;
 using Snowship.NUtilities;
@@ -18,6 +20,7 @@ namespace Snowship.NUI
 		private readonly SelectionManager selectionM;
 		private readonly JobRegistry jobRegistry;
 		private readonly JsonEntityRegistry entityRegistry;
+		private readonly IMaterialProvider materialProvider;
 
 		private readonly List<ITreeButton> childButtons = new();
 
@@ -25,12 +28,14 @@ namespace Snowship.NUI
 			UIActionsPanelView view,
 			SelectionManager selectionM,
 			JobRegistry jobRegistry,
-			JsonEntityRegistry entityRegistry
+			JsonEntityRegistry entityRegistry,
+			IMaterialProvider materialProvider
 		) : base(view)
 		{
 			this.selectionM = selectionM;
 			this.jobRegistry = jobRegistry;
 			this.entityRegistry = entityRegistry;
+			this.materialProvider = materialProvider;
 		}
 
 		public override async UniTask OnCreate() {
@@ -124,6 +129,8 @@ namespace Snowship.NUI
 					))
 					.ToList();
 
+				// The material buttons need the material registry, which loads asynchronously
+				await materialProvider.WhenReadyAsync(CancellationToken.None);
 				await CreateGroupButtons(button, groups, SetupIndividualEntityBuildButton);
 			} else {
 				List<IGroupItem> groups = ObjectPrefabGroup.GetObjectPrefabGroups()
@@ -135,7 +142,7 @@ namespace Snowship.NUI
 			}
 		}
 
-		private void SetupIndividualEntityBuildButton(ITreeButton button, IGroupItem item) {
+		private async void SetupIndividualEntityBuildButton(ITreeButton button, IGroupItem item) {
 			if (button is not UIActionItemButtonElement entityButton) {
 				return;
 			}
@@ -145,6 +152,28 @@ namespace Snowship.NUI
 
 			EntityBuildJobParams buildJobParams = new(entity);
 			entityButton.OnButtonClicked += () => selectionM.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(buildJobParams);
+
+			// Entities with a material choice get the legacy variation row (right-click), one button per material
+			List<string> materialIds = buildJobParams.GetMaterialIds(materialProvider.Registry);
+			if (materialIds.Count == 0) {
+				return;
+			}
+			foreach (string materialId in materialIds) {
+				string materialName = GetMaterialName(materialId);
+				UIActionItemButtonElement materialButton = await entityButton.AddVariation(materialName, buildJobParams.GetPreviewSprite(materialId));
+				materialButton.OnButtonClicked += () => {
+					buildJobParams.SetMaterial(materialId);
+					entityButton.SetVariation($"{materialName} {entity.Name}", buildJobParams.GetPreviewSprite(materialId), materialButton);
+				};
+			}
+			string defaultMaterialId = materialIds.Contains(buildJobParams.DefaultMaterialId) ? buildJobParams.DefaultMaterialId : materialIds[0];
+			buildJobParams.SetMaterial(defaultMaterialId);
+			entityButton.SetVariation($"{GetMaterialName(defaultMaterialId)} {entity.Name}", buildJobParams.GetPreviewSprite(defaultMaterialId), null);
+		}
+
+		// "compacted_snow" -> "Compacted Snow"
+		private static string GetMaterialName(string materialId) {
+			return string.Join(" ", materialId.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
 		}
 
 		private async void SetupIndividualBuildButton(ITreeButton button, IGroupItem item) {

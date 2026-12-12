@@ -33,4 +33,4 @@ Decisions made, dead ends, things to watch.
 - [2026-09-28-entity-plan.md](2026-09-28-entity-plan.md): roadmap for finishing the entity system, new issues ENT-10 to ENT-16
 - [2026-09-28-entity-m1.md](2026-09-28-entity-m1.md): entity M1: blueprints place, render and turn opaque when built (ENT-1/2/3/4/10/14 fixed)
 - [2026-09-29-entity-m2.md](2026-09-29-entity-m2.md): entity M2: torches hauled, built and cancelled end-to-end; job lifecycle fixed (JOB-1 to 5, 9 to 12, RES-7, LIFE-6 to 8)
-- [2026-12-12-entity-m3-walls.md](2026-12-12-entity-m3-walls.md): entity M3 (part 1): walls built, connected and splitting regions; entity layers (MAP-8/9, ENT-6/12/13/16)
+- [2026-12-12-entity-m3-walls.md](2026-12-12-entity-m3-walls.md): entity M3: walls built, connected and splitting regions; entity layers; material picker (MAP-8/9, ENT-6/12/13/16)

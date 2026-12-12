@@ -10,7 +10,7 @@
 | `Assets/Code/Job/SelectionModifiers.cs` | Legacy modifier names referenced by `objects.txt` `<SelectionModifiers>` |
 
 ## Flow
-1. An action-panel button calls `SelectionManager.SetSelectedJob<TJob, TDef>(params?)` or `SetSelectedJob(definition)`.
+1. An action-panel button calls `SelectionManager.SetSelectedJob<TJob, TDef>(params?)` or `SetSelectedJob(definition)`. Items with variations (legacy) or materials (entities) open a row of sub-buttons on right-click (`UIActionItemButtonElement.AddVariation`/`SetVariation`); the pick is stored in the params.
 2. Every tick while a job is selected, `UpdateSelectedJobPreview` puts the preview sprite (`SharedReferences.SelectedJobPreview`) under the mouse. Entity builds apply the `RenderingComponent` pivot.
 3. **Select** pressed: record `firstTile`, set `selecting = true`.
 4. While `selecting`, the `secondTile` follows the mouse. `GetSelectionArea` filters the rectangle by `SelectionType`, the definition's `SelectionConditions`, and the params' `SelectionConditions`.

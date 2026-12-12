@@ -31,7 +31,9 @@ namespace Snowship.NJob
 		// Read from the definition so placement can be checked before an entity exists. Null if it has no Building data.
 		private readonly BuildingComponent building;
 		private readonly RenderingComponent rendering;
+		private readonly MaterialOptions materialOptions;
 		public int Layer => building?.Layer ?? BuildingComponent.ObjectLayer;
+		public string DefaultMaterialId => materialOptions?.DefaultMaterialId;
 		public int Rotation;
 		// Null uses the entity's default material
 		public string MaterialId { get; private set; }
@@ -47,6 +49,10 @@ namespace Snowship.NJob
 			if (renderingData?.Data != null) {
 				rendering = (RenderingComponent)new RenderingFactory().Create(new JsonArgs(renderingData.Data));
 			}
+			JsonEntityComponent materialOptionsData = jsonEntity.Components.FirstOrDefault(c => c.Type == EEntityComponent.MaterialOptions);
+			if (materialOptionsData?.Data != null) {
+				materialOptions = (MaterialOptions)new MaterialOptionsFactory().Create(new JsonArgs(materialOptionsData.Data));
+			}
 
 			SelectionConditions = new List<Func<Tile, int, bool>> { FootprintAllowed };
 			UpdateJobPreviewSprite();
@@ -57,6 +63,31 @@ namespace Snowship.NJob
 			Rotation = rotation >= rotationCount ? 0 : rotation;
 			UpdateJobPreviewSprite();
 			return Rotation;
+		}
+
+		// The materials the build menu offers: the listed materials in order, then the members of any allowed class. Empty without MaterialOptions.
+		public List<string> GetMaterialIds(MaterialRegistry materialRegistry) {
+			List<string> materialIds = new();
+			if (materialOptions == null) {
+				return materialIds;
+			}
+			foreach (string materialId in materialOptions.AllowedMaterials) {
+				if (materialRegistry.TryGet(materialId, out _) && !materialIds.Contains(materialId)) {
+					materialIds.Add(materialId);
+				}
+			}
+			foreach (string classId in materialOptions.AllowedClasses) {
+				foreach (NMaterial.Material material in materialRegistry.GetByClass(classId)) {
+					if (!materialIds.Contains(material.Id)) {
+						materialIds.Add(material.Id);
+					}
+				}
+			}
+			return materialIds;
+		}
+
+		public Sprite GetPreviewSprite(string materialId) {
+			return (rendering != null ? EntitySprites.GetPreviewSprite(rendering, materialId, 0) : null) ?? JsonEntity.Icon;
 		}
 
 		public void SetMaterial(string materialId) {

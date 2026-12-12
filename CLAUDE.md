@@ -6,13 +6,13 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 
 ## ⚠ Current state (update this section when it changes)
 - **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start usually runs with 0 console errors (FLOW-10, a UI race, was seen once). The only warning is the missing `ui_icon_job_EntityBuild` Addressables key (FLOW-6), which used to be an `InvalidKeyException`.
-- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap, M1 and M2 are committed on the `entity-system` branch; **M3 part 1 is uncommitted** there (2026-12-12).
+- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap and M1–M3 are on the `entity-system` branch (M3 part 1 committed; the material picker uncommitted, 2026-12-12).
 - The entity-build feature is still **work in progress**. **Active roadmap: `docs/plans/entity-system.md`**.
-  - Entity work happens on the `entity-system` branch. M1 (2026-09-28), M2 (2026-09-29) and most of M3 (2026-12-12) are done:
+  - Entity work happens on the `entity-system` branch. M1 (2026-09-28), M2 (2026-09-29) and M3 (2026-12-12) are done:
     - With the debug flag on, colonists fetch the cost, build entities (cost consumed, tile walk speed applied), and *Remove → Cancel* removes blueprints.
     - Along the way, the shared job lifecycle (close/return/cancel, resource consumption) and the sleep/eat/collect-food jobs were fixed. Legacy builds, sleep and food were checked in Play mode; crafting, trade and the other hauling jobs weren't.
-    - M3: entities share tiles by layer; walls build in 7 materials, connect visually, block light and colonists, and split regions (MAP-8/MAP-9 fixed). Rotatable objects draw per-rotation sprites.
-  - Decisions D1–D4 are settled (recommended options). Left in M3: the material picker in the build menu (show a concept first); ENT-5 can move to M4.
+    - M3: entities share tiles by layer; walls build in 7 materials, connect visually, block light and colonists, and split regions (MAP-8/MAP-9 fixed). Rotatable objects draw per-rotation sprites. Right-click Wall in the build menu to pick its material.
+  - Decisions D1–D4 are settled (recommended options). M4 (entities that do something: beds, containers, lights, crafting) is next; ENT-5 moves there.
 - The complete list of what's broken or unfinished is in **`docs/issues.md`**. Start there when planning.
 
 ## Project knowledge base: read before working

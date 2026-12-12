@@ -1,6 +1,6 @@
 # Plan: finish the entity system
 
-Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 "done when" passed (2026-12-12, [devlog](../devlog/2026-12-12-entity-m3-walls.md)), with the material picker and ENT-5 still open.** Tick tasks off and update the milestone status as work lands.
+Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m3-walls.md)); ENT-5 moves to the plants work in M4. M4 next.** Tick tasks off and update the milestone status as work lands.
 Issue details live in [../issues.md](../issues.md). This plan only orders them and says when each step
 counts as done. How the system works today is in [../systems/entity.md](../systems/entity.md).
 
@@ -14,11 +14,11 @@ in Play mode (Quick Start, with *Snowship Debug Settings → Use Entity System f
   - A colonist reserves the cost, fetches it from a container, works for the entity's `BuildTime`, and the cost is consumed.
   - The entity turns opaque and applies its building flags to its tile.
   - *Remove → Cancel* removes blueprints and releases the reserved resources.
-- *After M3 (so far):* entities have layers (floor, object, roof) and share tiles with legacy objects by layer.
+- *After M3:* entities have layers (floor, object, roof) and share tiles with legacy objects by layer.
   - Walls build in any of 7 materials, connect visually (blueprints too), block light and colonists, and split regions.
   - Rotatable objects draw the sprite for their rotation.
+  - Right-clicking an item with a material choice (the wall) opens a row of material buttons, as legacy variations do.
 - Still missing:
-  - the material picker in the build menu (M3)
   - any gameplay use of built entities (ENT-15, M4)
   - deconstructing a built entity
 - *Before M1*, placing anything threw (ENT-1 to ENT-3), left an orphan entity behind (ENT-10),
@@ -132,11 +132,11 @@ Entity work:
 - [x] **ENT-16 / D3**: move the per-material integrity and flammability into material modifiers, read building stats through `StatService`, and drop the wall variations. *Also dropped the fence, furnace and splitting-block variations.*
 - [ ] **ENT-5**: decide what's left for variations (the plant types), then apply them in `JsonEntityLoader`: merge each variation's component `data` over the base's by component type, and build under the variation id. *Only `plant` has variations now, and Terraform is hidden from the entity build menu, so this can move to the farms/plants work in M4.*
 - [x] **ENT-6 (ids)**: rewrite the `MaterialOptions` cost overrides using the D2 scheme. Add the missing materials (`mudbrick`, `brick`, `compacted_snow`, class `refined`) to `materials.json`, or remove them from `allowed`. *Added them; costs use the `objects.txt` amounts.*
-- [ ] Material picker in the build menu: variation-style sub-buttons over `MaterialOptions.Allowed*`, which feed `EntityBuildJobParams.SetMaterial` (already wired through to `CreateBlueprint`). Show the user a concept first.
+- [x] Material picker in the build menu: variation-style sub-buttons over `MaterialOptions.Allowed*`, which feed `EntityBuildJobParams.SetMaterial` (already wired through to `CreateBlueprint`). *The user chose the legacy variation row (right-click) over a row that opens on left-click.*
 
 **Done when:** you can build a wood wall and a granite wall in a line, they connect visually, block light and colonists, and splitting a room with a wall creates two regions.
 
-**Result (2026-12-12):** passed, with granite chosen through `EntityBuildJobParams.SetMaterial` in a playtest snippet, since the picker isn't built yet. A 5×5 ring (bottom side granite, the rest wood) was placed through `SelectionManager`, hauled and built by colonists:
+**Result (2026-12-12):** passed, with granite chosen through `EntityBuildJobParams.SetMaterial` in a playtest snippet (the picker came after; `pick-wall-material.cs` checks it through the buttons' own click handlers). A 5×5 ring (bottom side granite, the rest wood) was placed through `SelectionManager`, hauled and built by colonists:
 - 60 Wood went to 5, exactly 11 walls × 5.
 - Every wall tile was unwalkable and blocked light, with a null region.
 - The 3×3 inside became its own 9-tile region and stayed visible.
