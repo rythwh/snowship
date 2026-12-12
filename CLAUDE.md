@@ -6,7 +6,7 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 
 ## ⚠ Current state (update this section when it changes)
 - **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start usually runs with 0 console errors (FLOW-10, a UI race, was seen once). The only warning is the missing `ui_icon_job_EntityBuild` Addressables key (FLOW-6), which used to be an `InvalidKeyException`.
-- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap and M1–M3 are on the `entity-system` branch (M3 part 1 committed; the material picker uncommitted, 2026-12-12).
+- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap and M1–M3 are committed on the `entity-system` branch (2026-12-12), not merged to `main` or pushed.
 - The entity-build feature is still **work in progress**. **Active roadmap: `docs/plans/entity-system.md`**.
   - Entity work happens on the `entity-system` branch. M1 (2026-09-28), M2 (2026-09-29) and M3 (2026-12-12) are done:
     - With the debug flag on, colonists fetch the cost, build entities (cost consumed, tile walk speed applied), and *Remove → Cancel* removes blueprints.
