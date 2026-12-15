@@ -27,6 +27,8 @@ namespace Snowship.NEntity
 			builder.Register<IJsonComponentFactory, BuildingFactory>(Lifetime.Singleton);
 			builder.Register<IJsonComponentFactory, RenderingFactory>(Lifetime.Singleton);
 			builder.Register<IJsonComponentFactory, LightFactory>(Lifetime.Singleton);
+			builder.Register<IJsonComponentFactory, DoorFactory>(Lifetime.Singleton);
+			builder.Register<IJsonComponentFactory, TradingPostFactory>(Lifetime.Singleton);
 
 			builder.Register<JsonComponentFactoryRegistry>(Lifetime.Singleton).AsSelf();
 
@@ -37,7 +39,9 @@ namespace Snowship.NEntity
 			builder.Register<EntityCostBridge>(Lifetime.Singleton).AsSelf();
 			builder.Register<EntityTileService>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<EntityLightService>(Lifetime.Singleton);
+			builder.RegisterEntryPoint<EntityDoorService>(Lifetime.Singleton);
 			builder.RegisterEntryPoint<EntityCraftingService>(Lifetime.Singleton).AsSelf();
+			builder.RegisterEntryPoint<EntityFarmService>(Lifetime.Singleton).AsSelf();
 			builder.Register<EntitySaveService>(Lifetime.Singleton).AsSelf();
 
 			builder.RegisterComponentOnNewGameObject<EntityViewManager>(Lifetime.Singleton, "EntityViewManager");

@@ -12,6 +12,8 @@
 		Plant,
 		Quality,
 		Rendering,
-		Light
+		Light,
+		Door,
+		TradingPost
 	}
 }

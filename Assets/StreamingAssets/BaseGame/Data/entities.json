@@ -38,6 +38,12 @@
         }
       },
       {
+        "type": "Door",
+        "data": {
+          "open_sprite_path": "Sprites/Objects/Wooden Door/wooden-door-open-bitmask"
+        }
+      },
+      {
         "type": "Rendering",
         "data": {
           "sprite_mode": "rotations",
@@ -1118,12 +1124,7 @@
       {
         "type": "BaseRecipe",
         "data": {
-          "ingredients": [
-            {
-              "id": "CottonSeed",
-              "amount": 1
-            }
-          ]
+          "ingredients": []
         }
       },
       {
@@ -1149,11 +1150,12 @@
         "type": "Plant",
         "data": {
           "growth_time_days": 4,
-          "seed_resource": "CottonSeed",
-          "harvest_materials": [
+          "sow_cost": [],
+          "harvest": [
             {
-              "id": "cotton",
-              "amount": 6
+              "id": "Cotton",
+              "min": 4,
+              "max": 8
             }
           ]
         }
@@ -1161,7 +1163,7 @@
       {
         "type": "Rendering",
         "data": {
-          "sprite_mode": "single",
+          "sprite_mode": "growth",
           "sprite_path": "Sprites/Objects/Cotton Farm/cotton-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1181,12 +1183,7 @@
       {
         "type": "BaseRecipe",
         "data": {
-          "ingredients": [
-            {
-              "id": "Potato",
-              "amount": 1
-            }
-          ]
+          "ingredients": []
         }
       },
       {
@@ -1212,11 +1209,12 @@
         "type": "Plant",
         "data": {
           "growth_time_days": 2,
-          "seed_resource": "Potato",
-          "harvest_materials": [
+          "sow_cost": [],
+          "harvest": [
             {
-              "id": "fuels/anthracite",
-              "amount": 2
+              "id": "Potato",
+              "min": 2,
+              "max": 3
             }
           ]
         }
@@ -1224,7 +1222,7 @@
       {
         "type": "Rendering",
         "data": {
-          "sprite_mode": "single",
+          "sprite_mode": "growth",
           "sprite_path": "Sprites/Objects/Potato Farm/potato-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1244,12 +1242,7 @@
       {
         "type": "BaseRecipe",
         "data": {
-          "ingredients": [
-            {
-              "id": "WheatSeed",
-              "amount": 1
-            }
-          ]
+          "ingredients": []
         }
       },
       {
@@ -1275,15 +1268,17 @@
         "type": "Plant",
         "data": {
           "growth_time_days": 4,
-          "seed_resource": "WheatSeed",
-          "harvest_materials": [
+          "sow_cost": [],
+          "harvest": [
             {
-              "id": "fuels/anthracite",
-              "amount": 4
+              "id": "Wheat",
+              "min": 2,
+              "max": 6
             },
             {
-              "id": "fuels/anthracite",
-              "amount": 5
+              "id": "Straw",
+              "min": 4,
+              "max": 6
             }
           ]
         }
@@ -1291,7 +1286,7 @@
       {
         "type": "Rendering",
         "data": {
-          "sprite_mode": "single",
+          "sprite_mode": "growth",
           "sprite_path": "Sprites/Objects/Wheat Farm/wheat-farm-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
@@ -1590,8 +1585,8 @@
         "type": "Plant",
         "data": {
           "growth_time_days": 0,
-          "seed_resource": "",
-          "harvest_materials": []
+          "sow_cost": [],
+          "harvest": []
         }
       },
       {
@@ -1726,14 +1721,7 @@
         }
       },
       {
-        "type": "Container",
-        "data": {
-          "weight": 0,
-          "volume": 100000
-        }
-      },
-      {
-        "type": "Crafting",
+        "type": "TradingPost",
         "data": {}
       },
       {

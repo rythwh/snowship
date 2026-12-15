@@ -38,3 +38,4 @@ Decisions made, dead ends, things to watch.
 - [2026-12-12-entity-m4-consumers-saving.md](2026-12-12-entity-m4-consumers-saving.md): entity M4 part 1: beds, containers and lights used by gameplay, entity save round-trip (ENT-18, LIFE-10, LIFE-11, MAP-16 fixed; first EditMode tests, TEST-1)
 - [2026-12-12-entity-m4-crafting.md](2026-12-12-entity-m4-crafting.md): entity M4 crafting engine: stations craft the materials.json recipes, furnace and splitting block buildable (FLOW-6 icon part fixed; JOB-14, JOB-15, ENT-20, ENT-21 new)
 - [2026-12-12-entity-m4-crafting-panel.md](2026-12-12-entity-m4-crafting-panel.md): entity M4 crafting panel: click a station to give it orders; prefabs built by an Editor script; play-tested (FLOW-5 fixed)
+- [2026-12-12-entity-m4-doors-farms-trading.md](2026-12-12-entity-m4-doors-farms-trading.md): entity M4 doors, farms and trading post: M4 done; trade gets its own plan (ENT-15, ENT-19, CAR-2 fixed; ENT-22, RES-8, CAR-3 new)

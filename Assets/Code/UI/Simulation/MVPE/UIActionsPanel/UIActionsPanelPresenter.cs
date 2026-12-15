@@ -114,20 +114,27 @@ namespace Snowship.NUI
 
 		// Build Buttons
 
+		private static bool UseEntitySystem => PlayerPrefs.GetInt("DebugSettings/Use Entity System for Buildings", 0) != 0;
+
+		// Non-abstract entities grouped by category, then sub-category, as the action panel's group buttons
+		private List<IGroupItem> GetEntityGroups(Func<JsonEntity, bool> filter) {
+			return entityRegistry.AllEntities
+				.Where(e => !e.IsAbstract)
+				.Where(filter)
+				.GroupBy(e => e.Category)
+				.Select(g => (IGroupItem)new GenericGroupItem(
+					g.Key,
+					g.GroupBy(e => e.SubCategory)
+						.Select(sg => (IGroupItem)new GenericGroupItem(sg.Key, sg.Cast<IGroupItem>().ToList()))
+						.ToList()
+				))
+				.ToList();
+		}
+
 		private async UniTask CreateBuildButtons(ITreeButton button) {
-			if (PlayerPrefs.GetInt("DebugSettings/Use Entity System for Buildings", 0) != 0) {
-				// Farms and terraforming are placed through their own jobs, matching the legacy build menu below
-				List<IGroupItem> groups = entityRegistry.AllEntities
-					.Where(e => !e.IsAbstract)
-					.Where(e => e.Category is not ("Farm" or "Terraform"))
-					.GroupBy(e => e.Category)
-					.Select(g => (IGroupItem)new GenericGroupItem(
-						g.Key,
-						g.GroupBy(e => e.SubCategory)
-							.Select(sg => (IGroupItem)new GenericGroupItem(sg.Key, sg.Cast<IGroupItem>().ToList()))
-							.ToList()
-					))
-					.ToList();
+			if (UseEntitySystem) {
+				// Farms have their own menu, and terraforming is placed through its own jobs, matching the legacy build menu below
+				List<IGroupItem> groups = GetEntityGroups(e => e.Category is not ("Farm" or "Terraform"));
 
 				// The material buttons need the material registry, which loads asynchronously
 				await materialProvider.WhenReadyAsync(CancellationToken.None);
@@ -219,6 +226,13 @@ namespace Snowship.NUI
 		// Farm Buttons
 
 		private async UniTask CreateFarmButtons(ITreeButton button) {
+			// Entity farm fields are built like any entity and then sown, grown and harvested by EntityFarmService. The legacy
+			// PlantFarm and HarvestFarm jobs only work on legacy farms, so they are left out.
+			if (UseEntitySystem) {
+				await materialProvider.WhenReadyAsync(CancellationToken.None);
+				await CreateGroupButtons(button, GetEntityGroups(e => e.Category == "Farm"), SetupIndividualEntityBuildButton);
+				return;
+			}
 			JobGroup group = jobRegistry.GetJobGroup("Farm");
 
 			await CreateGroupButtons(button, group, SetupIndividualFarmButton);

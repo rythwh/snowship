@@ -58,9 +58,10 @@ namespace Snowship.NEditor
 			}, {
 				EEntityComponent.Plant,
 				(component, args, materials) => {
-					JsonEditorUtilities.IntField("growth_time_days", component.Data, args, 0);
-					JsonEditorUtilities.StringField("seed_resource", component.Data, JsonEditorStyles.TextFieldStyle, args, defaultValue: string.Empty);
-					JsonEditorUtilities.MaterialAmountField("harvest_materials", component.Data, materials, args);
+					JsonEditorUtilities.FloatField("growth_time_days", component.Data, args, 0);
+					// Empty = free planting
+					DrawResourceList(component.Data, "sow_cost", "Sow Cost", withRange: false);
+					DrawResourceList(component.Data, "harvest", "Harvest", withRange: true);
 				}
 			}, {
 				EEntityComponent.Quality,
@@ -84,6 +85,16 @@ namespace Snowship.NEditor
 					// Hex without '#', e.g. E67E22
 					JsonEditorUtilities.StringField("colour", component.Data, null, args, defaultValue: "FFFFFF");
 				}
+			}, {
+				EEntityComponent.Door,
+				(component, args, materials) => {
+					// Sheet drawn while open, laid out like the closed one
+					JsonEditorUtilities.StringField("open_sprite_path", component.Data, null, args);
+				}
+			}, {
+				EEntityComponent.TradingPost,
+				// A marker: no data
+				(component, args, materials) => { }
 			}
 		};
 
@@ -213,6 +224,45 @@ namespace Snowship.NEditor
 					int newAmount = EditorGUILayout.IntField("Amount", existingAmount);
 					if (newAmount != existingAmount) {
 						ingredient["amount"] = newAmount;
+					}
+				}
+			}
+		}
+
+		// A list of legacy resource ids with an amount ({"id", "amount"}) or a range ({"id", "min", "max"})
+		private static void DrawResourceList(JObject data, string key, string label, bool withRange)
+		{
+			if (data[key] is not JArray list) {
+				list = new JArray();
+				data[key] = list;
+			}
+			using (new EditorGUILayout.HorizontalScope()) {
+				EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
+				if (GUILayout.Button("+", GUILayout.MaxWidth(20))) {
+					list.Add(withRange ? new JObject { ["id"] = "", ["min"] = 1, ["max"] = 1 } : new JObject { ["id"] = "", ["amount"] = 1 });
+					GUIUtility.ExitGUI();
+				}
+			}
+			for (int i = list.Count - 1; i >= 0; i--) {
+				if (list[i] is not JObject entry) {
+					continue;
+				}
+				using (new EditorGUILayout.HorizontalScope("box")) {
+					string id = entry["id"]?.Value<string>() ?? string.Empty;
+					string newId = EditorGUILayout.TextField(id);
+					if (newId != id) {
+						entry["id"] = newId;
+					}
+					foreach (string field in withRange ? new[] { "min", "max" } : new[] { "amount" }) {
+						int value = entry[field]?.Value<int>() ?? 0;
+						int newValue = EditorGUILayout.IntField(value, GUILayout.MaxWidth(50));
+						if (newValue != value) {
+							entry[field] = newValue;
+						}
+					}
+					if (GUILayout.Button("-", GUILayout.MaxWidth(20))) {
+						list.RemoveAt(i);
+						GUIUtility.ExitGUI();
 					}
 				}
 			}

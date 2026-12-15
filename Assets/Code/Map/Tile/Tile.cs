@@ -230,7 +230,8 @@ namespace Snowship.NMap.NTile
 				if (layer > highestObjectLayer) {
 					buildable = building.Buildable;
 				}
-				blocksLight |= building.BlocksLight;
+				// An open door lets light through (EntityDoorService)
+				blocksLight |= building.BlocksLight && !(entity.TryGet(out DoorComponent door) && door.IsOpen);
 				walkable &= building.Walkable;
 			}
 

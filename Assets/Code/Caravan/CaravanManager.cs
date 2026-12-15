@@ -17,6 +17,7 @@ namespace Snowship.NCaravan
 		private readonly TimeManager timeM;
 		private readonly IMapQuery mapQuery;
 		private readonly UIManager uiM;
+		private readonly IWorldObjectQuery worldObjectQuery;
 
 		public List<Caravan> caravans = new List<Caravan>();
 		private readonly List<Caravan> removeCaravans = new List<Caravan>();
@@ -27,10 +28,11 @@ namespace Snowship.NCaravan
 
 		public Caravan selectedCaravan;
 
-		public CaravanManager(TimeManager timeM, IMapQuery mapQuery, UIManager uiM) {
+		public CaravanManager(TimeManager timeM, IMapQuery mapQuery, UIManager uiM, IWorldObjectQuery worldObjectQuery) {
 			this.timeM = timeM;
 			this.mapQuery = mapQuery;
 			this.uiM = uiM;
+			this.worldObjectQuery = worldObjectQuery;
 		}
 
 		public void Start() {
@@ -133,23 +135,12 @@ namespace Snowship.NCaravan
 				numTraders = edgeTilesCloseToTargetSpawnTile.Count;
 			}
 
-			List<ObjectInstance> tradingPosts = new();
-			foreach (ObjectPrefab prefab in ObjectInstance.ObjectInstances.Keys.Where(op => op.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.TradingPosts)) {
-				foreach (ObjectInstance tradingPost in ObjectInstance.ObjectInstances[prefab]) {
-					if (tradingPost.zeroPointTile.region == targetSpawnTile.region) {
-						tradingPosts.Add(tradingPost);
-					}
-				}
-			}
-
-			ObjectInstance selectedTradingPost = null;
-			if (tradingPosts.Count > 0) {
-				selectedTradingPost = tradingPosts.RandomElement();
-			}
+			// Legacy trading posts and entity trading post markers (ENT-15 bridge)
+			List<Tile> tradingPostTiles = worldObjectQuery.GetTradingPostTilesInRegion(targetSpawnTile.region);
 
 			Tile targetTile;
-			if (selectedTradingPost != null) {
-				targetTile = selectedTradingPost.zeroPointTile;
+			if (tradingPostTiles.Count > 0) {
+				targetTile = tradingPostTiles.RandomElement();
 			} else {
 				List<Tile> validTargetTiles = targetSpawnTile.region.tiles.Where(tile => tile.walkable && !tile.tileType.classes[TileType.ClassEnum.LiquidWater]).ToList();
 				targetTile = validTargetTiles.RandomElement();

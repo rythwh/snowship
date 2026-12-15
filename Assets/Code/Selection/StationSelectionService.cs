@@ -99,7 +99,7 @@ namespace Snowship.NSelection
 			Select(FindStation(mapQuery.Map.GetTileFromPosition(mousePosition)));
 		}
 
-		// A built station on the tile that makes something (the trading post has a Crafting component but no recipes)
+		// A built station on the tile that makes something
 		private CraftingComponent FindStation(Tile tile) {
 			if (tile == null) {
 				return null;

@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
-using Snowship.NEntity;
 using Snowship.NResource;
+using UnityEngine;
 
 namespace Snowship.NEntity
 {
+	// {"growth_time_days": 4, "sow_cost": [{"id": "WheatSeed", "amount": 1}], "harvest": [{"id": "Wheat", "min": 2, "max": 6}]}.
+	// Ids are legacy resource names (decision D2). An empty or missing sow_cost is free planting.
 	public class PlantFactory : IJsonComponentFactory
 	{
 		public EEntityComponent Id => EEntityComponent.Plant;
@@ -18,25 +20,47 @@ namespace Snowship.NEntity
 
 		public IComponent Create(JsonArgs args)
 		{
-			int growthTimeDays = args.GetIntOrDefault("growth_time_days", 0);
-			
-			string seedResourceId = args.GetStringOrDefault("seed_resource", null);
-			Resource seedResource = seedResourceId != null ? resourceQuery.GetResourceByString(seedResourceId) : null;
+			float growthTimeDays = args.GetFloatOrDefault("growth_time_days", 0);
 
-			List<ResourceAmount> harvestResources = new();
-			JArray harvestArray = args.GetArrayOrDefault("harvest_materials");
-			if (harvestArray != null) {
-				foreach (JToken token in harvestArray) {
-					JObject obj = (JObject)token;
-					string resourceId = obj["id"]?.Value<string>();
-					int amount = obj["amount"]?.Value<int>() ?? 0;
-					if (resourceId != null) {
-						harvestResources.Add(new ResourceAmount(resourceQuery.GetResourceByString(resourceId), amount));
-					}
+			List<ResourceAmount> sowCost = new();
+			foreach (JObject cost in Objects(args.GetArrayOrDefault("sow_cost"))) {
+				if (TryGetResource(cost, out Resource resource)) {
+					sowCost.Add(new ResourceAmount(resource, cost["amount"]?.Value<int>() ?? 1));
 				}
 			}
 
-			return new PlantComponent(growthTimeDays, seedResource, harvestResources);
+			List<PlantHarvest> harvest = new();
+			foreach (JObject range in Objects(args.GetArrayOrDefault("harvest"))) {
+				if (TryGetResource(range, out Resource resource)) {
+					int min = range["min"]?.Value<int>() ?? 0;
+					harvest.Add(new PlantHarvest(resource, min, range["max"]?.Value<int>() ?? min));
+				}
+			}
+
+			return new PlantComponent(growthTimeDays, sowCost, harvest);
+		}
+
+		private static IEnumerable<JObject> Objects(JArray array)
+		{
+			if (array == null) {
+				yield break;
+			}
+			foreach (JToken token in array) {
+				if (token is JObject obj) {
+					yield return obj;
+				}
+			}
+		}
+
+		private bool TryGetResource(JObject obj, out Resource resource)
+		{
+			string id = obj["id"]?.Value<string>();
+			resource = System.Enum.TryParse(id, false, out EResource type) ? resourceQuery.GetResourceByEnum(type) : null;
+			if (resource == null) {
+				Debug.LogError($"Plant data names unknown resource '{id}'");
+				return false;
+			}
+			return true;
 		}
 	}
 }

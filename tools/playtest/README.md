@@ -34,6 +34,11 @@ f spawn-wood-chest; f place-torches; f unpause; f entity-status
 | `station-panel-open.cs` | Selects the first built station the way a click on its tile does, so the station panel opens |
 | `station-panel-click.cs` | Presses one panel control through its real handler. Replace `ACTION` first (`add:Iron x2`, `fuel:Coal`, `active`, `mode:0:Keep`, `amount:0:+`, `remove:0`, `drag:2:0`) |
 | `station-panel-status.cs` | What the open panel shows (recipes, orders with mode, amount, progress and missing input, fuels with burn order) next to the station's state |
+| `m4-door-ring.cs` | A 5×5 ring of wall blueprints (bottom side granite, the rest wood) with a wooden door in the middle of the top side, through the real placement code (needs `spawn-wall-chest`) |
+| `m4-door.cs` | Each door (built, open, its tile's walkable and blocks-light, sprite) and whether inside and outside share a region. Set `walk = true` to send the first colonist inside |
+| `m4-farm-place.cs` | Two wheat fields side by side near the first colonist, through the real placement code (free) |
+| `m4-farm.cs` | Each field (state, growth, job, ground, sprite) and the colony's Wheat and Straw. Set `ripen = N` to grow N fields to full |
+| `m4-trading-post.cs` | First run: a trading post blueprint (needs `spawn-wall-chest`). Once built: calls a foot caravan. Later runs: each caravan's target and how far its traders are from the post |
 | `station-panel-preview.cs` | Puts the station panel prefab on the canvas with sample recipes, orders and fuels (no presenter, no Addressables), to check its look in a capture. Run again to replace it |
 
-Written for the entity M2 ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)), M3 ([devlog](../../docs/devlog/2026-12-12-entity-m3-walls.md)) and M4 ([devlog](../../docs/devlog/2026-12-12-entity-m4-consumers-saving.md)) checks. Eval code can't name `JsonConvert` (two assemblies define it); use `EntitiesSaveData.ToJson`/`FromJson`. They reach private members by reflection, so they may need updating when the code changes.
+Written for the entity M2 ([devlog](../../docs/devlog/2026-09-29-entity-m2.md)), M3 ([devlog](../../docs/devlog/2026-12-12-entity-m3-walls.md)) and M4 ([devlog](../../docs/devlog/2026-12-12-entity-m4-consumers-saving.md), [doors, farms, trading post](../../docs/devlog/2026-12-12-entity-m4-doors-farms-trading.md)) checks. Eval code can't name `JsonConvert` (two assemblies define it); use `EntitiesSaveData.ToJson`/`FromJson`. They reach private members by reflection, so they may need updating when the code changes.

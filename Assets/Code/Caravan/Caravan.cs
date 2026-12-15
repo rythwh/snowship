@@ -97,6 +97,7 @@ namespace Snowship.NCaravan {
 			);
 
 			Trader trader = HumanM.CreateHuman<Trader, TraderViewModule>(spawnTile, data);
+			trader.caravan = this;
 			traders.Add(trader);
 
 			List<Tile> targetTiles = new List<Tile> { targetTile };

@@ -13,7 +13,10 @@ namespace Snowship.NEntity
 			if (!entity.TryGet(out RenderingComponent rendering)) {
 				return null;
 			}
-			IReadOnlyList<Sprite> sheet = EntitySpriteLoader.LoadSheet(rendering.GetSpritePath(GetMaterialId(entity)));
+			string path = entity.TryGet(out DoorComponent door) && door.IsOpen && door.OpenSpritePath != null
+				? door.OpenSpritePath
+				: rendering.GetSpritePath(GetMaterialId(entity));
+			IReadOnlyList<Sprite> sheet = EntitySpriteLoader.LoadSheet(path);
 			if (sheet.Count == 0) {
 				return null;
 			}
@@ -22,6 +25,7 @@ namespace Snowship.NEntity
 			int index = rendering.Mode switch {
 				ESpriteMode.Rotations => location?.Rotation ?? 0,
 				ESpriteMode.Connected => location != null ? GetConnectedIndex(entity, location.Tile) : 0,
+				ESpriteMode.Growth => entity.TryGet(out PlantComponent plant) ? plant.GetSpriteIndex(sheet.Count) : 0,
 				_ => 0
 			};
 			return sheet[index < sheet.Count ? index : 0];

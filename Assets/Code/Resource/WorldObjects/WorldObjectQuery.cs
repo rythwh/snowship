@@ -3,6 +3,7 @@ using System.Linq;
 using JetBrains.Annotations;
 using Snowship.NEntity;
 using Snowship.NMap.Models.Structure;
+using Snowship.NMap.NTile;
 
 namespace Snowship.NResource
 {
@@ -14,6 +15,8 @@ namespace Snowship.NResource
 		List<IContainer> GetContainersInRegion(Region region);
 		IEnumerable<IBed> GetBeds();
 		IEnumerable<ILightSource> GetLightSources();
+		// Where caravans arriving in the region walk to: legacy trading posts and entity trading post markers
+		List<Tile> GetTradingPostTilesInRegion(Region region);
 	}
 
 	[UsedImplicitly]
@@ -44,6 +47,14 @@ namespace Snowship.NResource
 		public IEnumerable<ILightSource> GetLightSources()
 		{
 			return LightSource.lightSources.Concat<ILightSource>(entityQuery.GetBuiltComponents<LightComponent>());
+		}
+
+		public List<Tile> GetTradingPostTilesInRegion(Region region)
+		{
+			return TradingPost.tradingPosts.Select(tradingPost => tradingPost.zeroPointTile)
+				.Concat(entityQuery.GetBuiltComponents<TradingPostComponent>().Select(tradingPost => tradingPost.Tile))
+				.Where(tile => tile != null && tile.region == region)
+				.ToList();
 		}
 	}
 }

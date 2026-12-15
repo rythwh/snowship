@@ -17,7 +17,8 @@
 | Build / Build | `BuildJob` (legacy `ObjectPrefab`), `EntityBuildJob` (new entities; registered under group "EntityBuild") |
 | Terraform / Terrain | `MineJob`, `DigJob`, `FillJob` |
 | Terraform / Plants | `PlantJob`, `ChopPlantJob` |
-| Farm | `PlantFarmJob`, `HarvestFarmJob` |
+| Farm | `PlantFarmJob`, `HarvestFarmJob` (legacy farms; hidden from the menu with the entity flag on) |
+| EntityFarm | `EntitySowJob`, `EntityHarvestJob` (entity fields, queued by `EntityFarmService`; harvest before sowing per region; use the `PlantFarm`/`HarvestFarm` icons). Their own group, because the Farm group's jobs appear as menu buttons |
 | Remove | `RemoveJob`, `RemoveRoofJob`; Remove / Cancel: `CancelJobDefinition`, a selection command that cancels the jobs on the selected tiles (`CancelJob` itself is never instantiated) |
 | Task / Craft | `EntityCraftJob` (one craft at an entity station, queued by `EntityCraftingService`; uses the `CreateResource` icon). `CreateResourceJob` (legacy `CraftingObject`; no live UI reaches it, and it consumes nothing, JOB-14) |
 | Hauling | `CollectResourcesJob`, `PickupResourcesJob`, `EmptyInventoryJob`, `TransferResourcesJob` |

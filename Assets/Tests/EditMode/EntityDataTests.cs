@@ -56,7 +56,9 @@ namespace Snowship.Tests
 				new PlantFactory(resources),
 				new BuildingFactory(),
 				new RenderingFactory(),
-				new LightFactory()
+				new LightFactory(),
+				new DoorFactory(),
+				new TradingPostFactory()
 			});
 			loader = new JsonEntityLoader(factories, null);
 		}
@@ -75,9 +77,7 @@ namespace Snowship.Tests
 		public void EveryBuildableDefinitionBuildsWithACostAndSprites()
 		{
 			List<string> problems = new();
-			// Farms are left out of the build menu (ENT-14), and their harvest data are placeholders (ENT-19).
-			// Put them back here with the farms work in M4.
-			List<JsonEntity> buildable = definitions.AllEntities.Where(definition => !definition.IsAbstract && definition.Category != "Farm").ToList();
+			List<JsonEntity> buildable = definitions.AllEntities.Where(definition => !definition.IsAbstract).ToList();
 			// Guards against the file not loading at all (20 definitions on 2026-12-12)
 			Assert.That(buildable.Count, Is.GreaterThan(10));
 
@@ -93,7 +93,8 @@ namespace Snowship.Tests
 							entity.AddComponent(new MaterialComponent(material));
 						}
 						List<Ingredient> cost = costService.ComputeFinalCost(entity);
-						if (cost.Count == 0) {
+						// Farm fields are planted for free (the user's choice 2026-12-12)
+						if (cost.Count == 0 && definition.Category != "Farm") {
 							problems.Add($"{label}: no cost");
 						}
 						costBridge.ToResourceAmounts(cost);
@@ -150,6 +151,49 @@ namespace Snowship.Tests
 		{
 			Assert.That(loader.BuildFromDef(definitions.Get("torch")).Get<LightComponent>().LightRadius, Is.EqualTo(10));
 			Assert.That(loader.BuildFromDef(definitions.Get("wooden_lamp")).Get<LightComponent>().LightRadius, Is.EqualTo(7));
+		}
+
+		[Test]
+		public void FarmsGrowTheirLegacyCrops()
+		{
+			// Legacy objects.txt: Wheat:2-6,Straw:4-6 / Potato:2-3 / Cotton:4-8, and the days to grow
+			AssertFarm("wheat_farm", 4, ("Wheat", 2, 6), ("Straw", 4, 6));
+			AssertFarm("potato_farm", 2, ("Potato", 2, 3));
+			AssertFarm("cotton_farm", 4, ("Cotton", 4, 8));
+		}
+
+		private void AssertFarm(string id, float days, params (string resource, int min, int max)[] harvest)
+		{
+			Entity farm = loader.BuildFromDef(definitions.Get(id));
+			PlantComponent plant = farm.Get<PlantComponent>();
+			Assert.That(plant.GrowthTimeDays, Is.EqualTo(days), id);
+			Assert.That(plant.SowCost, Is.Empty, $"{id}: planting is free");
+			Assert.That(plant.Harvest.Select(h => (h.Resource.type.ToString(), h.Min, h.Max)), Is.EqualTo(harvest), id);
+			RenderingComponent rendering = farm.Get<RenderingComponent>();
+			Assert.That(rendering.Mode, Is.EqualTo(ESpriteMode.Growth), id);
+			Assert.That(EntitySpriteLoader.LoadSheet(rendering.GetSpritePath(null)).Count, Is.GreaterThan(1), $"{id}: growth stages");
+		}
+
+		[Test]
+		public void TradingPostIsOnlyAMarker()
+		{
+			// Caravans walk to it; it stores and makes nothing (trade gets its own plan)
+			Entity post = loader.BuildFromDef(definitions.Get("trading_post"));
+			Assert.That(post.TryGet(out TradingPostComponent _), Is.True);
+			Assert.That(post.TryGet(out ContainerComponent _), Is.False);
+			Assert.That(post.TryGet(out CraftingComponent _), Is.False);
+		}
+
+		[Test]
+		public void DoorOpenSheetMatchesItsClosedSheet()
+		{
+			Entity door = loader.BuildFromDef(definitions.Get("wooden_door"));
+			string openPath = door.Get<DoorComponent>().OpenSpritePath;
+			Assert.That(openPath, Is.Not.Null);
+			int closed = Resources.LoadAll<Sprite>(door.Get<RenderingComponent>().GetSpritePath(null)).Length;
+			Assert.That(closed, Is.GreaterThan(0));
+			// One open sprite per rotation, or a rotated door would draw the wrong one when it opens
+			Assert.That(Resources.LoadAll<Sprite>(openPath).Length, Is.EqualTo(closed));
 		}
 
 		[Test]
@@ -243,9 +287,8 @@ namespace Snowship.Tests
 		public void EveryStationOffersARecipe()
 		{
 			CraftingRecipeBook book = new(materials);
-			// The trading post has a Crafting component but trades instead (CAR-1)
 			List<string> stations = definitions.AllEntities
-				.Where(definition => !definition.IsAbstract && definition.Id != "trading_post" && definition.Components.Any(component => component.Type == EEntityComponent.Crafting))
+				.Where(definition => !definition.IsAbstract && definition.Components.Any(component => component.Type == EEntityComponent.Crafting))
 				.Select(definition => definition.Id)
 				.ToList();
 			Assert.That(stations, Is.EquivalentTo(new[] { "furnace", "anvil", "brick_former", "gin", "loom", "splitting_block", "splitting_log" }));
