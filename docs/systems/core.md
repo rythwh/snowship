@@ -61,4 +61,4 @@
 - `UniverseManager` stores only a name.
 
 ## Open issues
-GIT-1, FLOW-1, FLOW-2, FLOW-7, CORE-1, CORE-2, CORE-3, CORE-4, CORE-5, FLOW-9, INPUT-1, UNI-1, MAP-1. See [issues.md](../issues.md).
+GIT-1, FLOW-1, FLOW-2, CORE-1, CORE-2, CORE-3, CORE-4, CORE-5, FLOW-9, INPUT-1, UNI-1, MAP-1. See [issues.md](../issues.md).

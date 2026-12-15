@@ -203,55 +203,30 @@
 			<Weight>3623
 			<Volume>125
 			<Price>300
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>GoldOre:1
-				<CraftingTime>10
 		<Resource>
 			<Type>Silver
 			<Classes>Craftable
 			<Weight>1969
 			<Volume>125
 			<Price>200
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>SilverOre:1
-				<CraftingTime>10
 		<Resource>
 			<Type>Bronze
 			<Classes>Craftable
 			<Weight>1638
 			<Volume>125
 			<Price>100
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>BronzeOre:1
-				<CraftingTime>10
 		<Resource>
 			<Type>Iron
 			<Classes>Craftable
 			<Weight>1475
 			<Volume>125
 			<Price>150
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>IronOre:1
-				<CraftingTime>10
 		<Resource>
 			<Type>Copper
 			<Classes>Craftable
 			<Weight>1680
 			<Volume>125
 			<Price>250
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>CopperOre:1
-				<CraftingTime>10
 <ResourceGroup>
 	<Type>Materials
 	<Resources>
@@ -263,10 +238,6 @@
 			<Price>15
 			<Fuel>
 				<FuelEnergy>12
-			<Crafting>
-				<Objects>Processing:SplittingBlock,SplittingLog
-				<Resources>Log:0.25
-				<CraftingTime>2
 		<Resource>
 			<Type>Firewood
 			<Classes>Craftable,Fuel
@@ -275,10 +246,6 @@
 			<Price>25
 			<Fuel>
 				<FuelEnergy>20
-			<Crafting>
-				<Objects>Processing:SplittingBlock,SplittingLog
-				<Resources>Wood:0.5
-				<CraftingTime>2
 		<Resource>
 			<Type>Charcoal
 			<Classes>Craftable,Fuel
@@ -287,43 +254,24 @@
 			<Price>40
 			<Fuel>
 				<FuelEnergy>25
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>20
-				<Resources>Firewood:0.5
-				<CraftingTime>10
 		<Resource>
 			<Type>Mudbrick
 			<Classes>Craftable
 			<Weight>3150
 			<Volume>1500
 			<Price>15
-			<Crafting>
-				<Objects>Processing:BrickFormer;Furnaces
-				<Resources>Mud:0.1,Clay:0.1,Straw:0.1
-				<CraftingTime>10
 		<Resource>
 			<Type>Brick
 			<Classes>Craftable
 			<Weight>3150
 			<Volume>1500
 			<Price>30
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>30
-				<Resources>Clay:2
-				<CraftingTime>10
 		<Resource>
 			<Type>Glass
 			<Classes>Craftable
 			<Weight>6500
 			<Volume>2500
 			<Price>40
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>50
-				<Resources>Sand:2
-				<CraftingTime>10
 		<Resource>
 			<Type>Cotton
 			<Weight>2
@@ -337,10 +285,6 @@
 			<Price>25
 			<Fuel>
 				<FuelEnergy>2
-			<Crafting>
-				<Objects>Processing:Gin
-				<Resources>Cotton:20
-				<CraftingTime>5
 <ResourceGroup>
 	<Type>Seeds
 	<Resources>
@@ -401,11 +345,6 @@
 			<Price>20
 			<Food>
 				<Nutrition>25
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>10
-				<Resources>Potato:1
-				<CraftingTime>15
 		<Resource>
 			<Type>Blueberry
 			<Classes>Food
@@ -430,11 +369,6 @@
 			<Price>20
 			<Food>
 				<Nutrition>15
-			<Crafting>
-				<Objects>Furnaces
-				<CraftingEnergy>10
-				<Resources>Apple:1
-				<CraftingTime>15
 <ResourceGroup>
 	<Type>Coins
 	<Resources>
@@ -444,30 +378,18 @@
 			<Weight>35
 			<Volume>10
 			<Price>100
-			<Crafting>
-				<Objects>Processing:Anvil
-				<Resources>Gold:0.1
-				<CraftingTime>2
 		<Resource>
 			<Type>SilverCoin
 			<Classes>Craftable
 			<Weight>20
 			<Volume>10
 			<Price>75
-			<Crafting>
-				<Objects>Processing:Anvil
-				<Resources>Silver:0.1
-				<CraftingTime>2
 		<Resource>
 			<Type>BronzeCoin
 			<Classes>Craftable
 			<Weight>20
 			<Volume>10
 			<Price>50
-			<Crafting>
-				<Objects>Processing:Anvil
-				<Resources>Bronze:0.1
-				<CraftingTime>2
 <ResourceGroup>
 	<Type>Clothing
 	<Resources>
@@ -477,10 +399,6 @@
 			<Weight>500
 			<Volume>300
 			<Price>100
-			<Crafting>
-				<Objects>Processing:Loom
-				<Resources>Cloth:5
-				<CraftingTime>20
 			<Clothing>
 				<Appearance>Top
 				<ClothingType>Sweater
@@ -493,10 +411,6 @@
 			<Weight>200
 			<Volume>150
 			<Price>75
-			<Crafting>
-				<Objects>Processing:Loom
-				<Resources>Cloth:2
-				<CraftingTime>15
 			<Clothing>
 				<Appearance>Top
 				<ClothingType>Shirt
@@ -509,10 +423,6 @@
 			<Weight>500
 			<Volume>500
 			<Price>50
-			<Crafting>
-				<Objects>Processing:Loom
-				<Resources>Cloth:10
-				<CraftingTime>20
 			<Clothing>
 				<Appearance>Backpack
 				<ClothingType>SmallBackpack

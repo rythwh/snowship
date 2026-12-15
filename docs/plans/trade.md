@@ -1,17 +1,18 @@
 # Trade redesign
 
-Written 2026-12-12. **Status: not started; it starts after entity-system M4.** The user's direction (2026-12-12), from the M4 trading post discussion:
+Written 2026-12-12. **Status: not started; entity-system M4 and M5 are done, so it can start any time.** The user's direction (2026-12-12), from the M4 trading post discussion:
 - Anything the colony owns can be offered, not only what sits in a trading post.
 - When a trade is agreed, colonists fetch the colony's side, hand it to the trader, and carry back what the colony bought.
 - Coins as well as barter.
 - The trading post becomes an optional marker (a plain wooden post) for where traders go when they arrive. It may get other uses later.
 
-M4 did the marker part: the entity `trading_post` has only a `TradingPostComponent`, and `CaravanManager.SpawnCaravan` sends caravans to one in the spawn region through `IWorldObjectQuery.GetTradingPostTilesInRegion` (legacy posts too). Everything else here is open. Tick tasks off as they land; issue details go in [../issues.md](../issues.md).
+M4 did the marker part: the entity `trading_post` has only a `TradingPostComponent`, and `CaravanManager.SpawnCaravan` sends caravans to one in the spawn region through `IWorldObjectQuery.GetTradingPostTilesInRegion`. Everything else here is open. Tick tasks off as they land; issue details go in [../issues.md](../issues.md).
 
 ## Where it stands (legacy, CAR-1)
 - `CaravanManager` spawns a foot caravan after 7–27 days at a walkable map edge. Traders walk to the target tile and wander there until the caravan leaves (2 days). Boat caravans are a TODO.
-- The colony's side of a trade is only what sits in **legacy** trading posts in the traders' region (`TradingPost.GetAvailableResourcesInTradingPostsInRegion`). With only entity posts, the colony has nothing to offer.
-- `Caravan.ConfirmTrade` reserves the colony's side in those posts and gives the primary trader the list (`Trader.tradingPosts`). The trader walks to each post, takes the reserved goods, and the caravan's side is put into the last post for a `CollectResourcesJob`.
+- The colony's side of a trade is what is in its containers in the traders' region (`Caravan.GetAvailableResourcesInContainers`). That is an interim port from the entity cutover (2026-12-15), when legacy trading posts went; it happens to be T-D1 (a), but that decision is still open.
+- `Caravan.ConfirmTrade` reserves the colony's side in those containers and gives the primary trader the list (`Trader.containersToCollectFrom`). The trader walks to each one, takes the reserved goods, and the caravan's side is put into the last one for a `CollectResourcesJob`.
+- No trade can be agreed today: `TradeResourceAmount.SetTradeAmount` never stores the amount (CAR-1, from reading the code).
 - Prices are `Resource.price` from `resources.txt`; `DetermineImportanceForResource` is a stub. There is no money: the menu balances values.
 - Until 2026-12-12, `Trader.caravan` was never set, so every trader threw once it stopped walking (CAR-2). Caravans can also spawn in a pocket cut off from the colony (CAR-3).
 - Nothing of this was checked in Play mode beyond traders reaching the post. The trade menu (`UITradeMenu`, opened by `CaravanManager.SetSelectedCaravan`) is untested since the DI refactor.
@@ -27,7 +28,7 @@ M4 did the marker part: the entity `trading_post` has only a `TradingPostCompone
 
 ## Milestones
 ### T1: The colony trades from storage
-- [ ] Offer the colony's goods by T-D1 through `IWorldObjectQuery`, not legacy trading posts.
+- [ ] Offer the colony's goods by T-D1 (the interim port already offers container contents).
 - [ ] Agreed trades become jobs by T-D2.
 - [ ] Check the trade menu works after the DI refactor (CAR-1); show a concept before changing its look.
 - **Done when:** a caravan arrives at an entity trading post, the player sells Wood and buys something with the menu, a colonist carries the Wood from a chest to the trader and brings the bought goods back, and the colony totals match.

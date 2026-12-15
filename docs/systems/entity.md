@@ -1,17 +1,15 @@
-# Entity System (new, component-based world objects)
+# Entity System (component-based world objects)
 
-> **Status: work in progress, behind a debug flag.** Every M4 consumer is done (2026-12-12): built entity beds, containers,
-> lights, crafting stations, doors, farms and trading posts are used by gameplay. It is meant to replace
-> `ObjectPrefab`/`ObjectInstance` (see [resources-objects.md](resources-objects.md)). Everything
-> described here is committed (2026-09-28). Treat failures here as *unfinished*, not regressions.
+> **Status: live.** Since the cutover (plan M5, 2026-12-15, [devlog](../devlog/2026-12-15-entity-m5-cutover.md)) entities are the only buildable objects:
+> walls, floors, roofs, doors, furniture, containers, lights, crafting stations, farms and trading posts. Wild plants are
+> still legacy (`Plant`, see [resources-objects.md](resources-objects.md)).
 >
-> **The roadmap for finishing it is [../plans/entity-system.md](../plans/entity-system.md):** open
-> design decisions D1–D6 and milestones M1–M7, each with a Play-mode "done when" check.
+> **Roadmap: [../plans/entity-system.md](../plans/entity-system.md).** Next: M6 (stats, quality, traits), then M7 (the game save).
 
 ## Concepts
 - **`Entity`** (`Assets/Code/Entity/Entity.cs`): an id, the `DefinitionId` it was built from (e.g. `wall`), and a type→component dictionary. It also keeps cached lists of `IStatProvider` and `ICostProvider` components.
   - API: `AddComponent`, `TryGet<T>`, `Get<T>`, `Remove<T>`/`Remove(Type)`.
-  - Components are keyed by their **runtime type** (`component.GetType()`), so there is at most one component per concrete class, and `TryGet<T>` must be asked for the concrete class (not an interface such as `ILocation`).
+  - Components are keyed by their **runtime type** (`component.GetType()`), so there is at most one component per concrete class, and `TryGet<T>` must be asked for the concrete class (not an interface such as `IEntityLocation`).
   - `OnComponentsChanged` fires after every add or remove. `EntityView` uses it to redraw.
 - **`IComponent`** (`Assets/Code/Entity/Components/IComponent.cs`): optional `OnAttach(Entity)` and `OnDetach()` default methods. Components that need their entity (e.g. to find their tile) keep the one passed to `OnAttach`.
 - **`EntityRegistry`**: the live entity list, with `OnEntityCreated`/`OnEntityRemoved`. Entities are built first and then passed to `Add(entity)`, so `OnEntityCreated` listeners always see a fully built entity.
@@ -31,9 +29,9 @@
 | 0 BaseRecipe | `BaseRecipeComponent` (`ICostProvider`) | `ingredients[{id, amount}]` |
 | 1 BaseStats | `BaseStatsC` (in `Assets/Code/Materials/Stats/`) | `EStat` name → value: `BuildTime`, `Integrity`, `Flammability`, ... |
 | 2 MaterialOptions | `MaterialOptions` | `allowed.{classes,materials}`, `defaults.{class,material}`, `cost.{byClass,byMaterial}.<key>.{mode: ReplaceAll/Delta, recipe/add/remove}` |
-| 3 Building | `BuildingComponent` | `width, height, layer` (0 roof, 1 floor, 2 object; default 2), `blocks_light, walkable, buildable` (default true: can be built on), `walk_speed`; `GetFootprint(rotation)` |
-| 4 Bed | `BedComponent` (`IBed`) | `comfort_amount` (legacy `RestComfortAmount`) |
-| 5 Container | `ContainerComponent` (legacy `Inventory`; `IContainer`, saveable) | `weight, volume` (0 means no limit, like the legacy `Max`) |
+| 3 Building | `BuildingComponent` | `width, height, layer` (0 roof, 1 floor, 2 object; default 2), `blocks_light, walkable, buildable` (default true: can be built on), `walk_speed`, `placement` (list of `EPlacementRule`), `floor_under`, `drag_outline` (see Placement rules); `GetFootprint(rotation)`, `GetCentreOffset(rotation)` |
+| 4 Bed | `BedComponent` (`IBed`) | `comfort_amount` |
+| 5 Container | `ContainerComponent` (holds an `Inventory`; `IContainer`, saveable) | `weight, volume` (0 means no limit) |
 | 6 Crafting | `CraftingComponent` (orders, fuels, on/off; saveable) | — (its recipes come from `materials.json`, see Services) |
 | 7 Plant | `PlantComponent` (growth state; saveable) | `growth_time_days`, `sow_cost[{id, amount}]` (empty: free planting), `harvest[{id, min, max}]` (max inclusive); ids are `EResource` names |
 | 8 Quality | `QualityComponent` (`IStatProvider`) | `value_multiplier, build_work_multiplier` |
@@ -57,25 +55,25 @@ Components added at runtime, not from JSON:
 - **Built entities (`EntityProvider`: `IEntityQuery`, `IEntityEvents`).** An entity is *built* when it is on its tiles and has no `BlueprintMarkerComponent`.
   - Query: `BuiltEntities`, `IsBuilt`, `GetBuiltComponents<T>()` (every built entity's T), `TryGetTile` (the anchor). By tile, use `Tile.GetEntityAtLayer` / `Tile.Entities`.
   - Events: `OnEntityBuilt` and `OnEntityUnbuilt`, fired after the tiles are updated. `EntityTileService` is the only writer (`Place`, `Remove`, `Refresh` call `UpdateBuiltState`).
-  - Gameplay systems reach built entities through the legacy-side bridge `IWorldObjectQuery` (containers, beds, lights, trading posts; see [resources-objects.md](resources-objects.md)), not directly.
-- **`EntityLightService`** casts a `LightComponent` when its entity is built and clears it when it is unbuilt. Casting is the legacy algorithm, shared through `LightCasting`.
-- **Crafting (`EntityCraftingService`, `Assets/Code/Entity/Crafting/`).** A station offers the recipes of the materials whose `Craftable` trait names its definition id in `craftWithEntities` (`CraftingRecipeBook`, built from `materials.json` on first use). `CraftingComponent` holds the player's orders in priority order (`ECraftMode`: `MakeCount`, `KeepStock`, `Forever`), the fuels it may burn (preferred first; none by default, as on legacy crafting objects) and on/off.
+  - Jobs, needs, trade and lighting ask `IWorldObjectQuery` instead: containers, beds, lights, trading posts, and `HasObjectOfSubCategory(tile, "Chairs")`. It answers with interfaces (`IContainer`, `IBed`, `ILightSource`), so they don't know the component classes. See [resources-objects.md](resources-objects.md).
+- **`EntityLightService`** casts a `LightComponent` when its entity is built and clears it when it is unbuilt. The casting itself is `LightCasting`.
+- **Crafting (`EntityCraftingService`, `Assets/Code/Entity/Crafting/`).** A station offers the recipes of the materials whose `Craftable` trait names its definition id in `craftWithEntities` (`CraftingRecipeBook`, built from `materials.json` on first use). `CraftingComponent` holds the player's orders in priority order (`ECraftMode`: `MakeCount`, `KeepStock`, `Forever`), the fuels it may burn (preferred first; none by default) and on/off.
   - Every game minute, each built station that is on and idle starts its first order that wants more and that the colony can supply. `CraftingPlanner` takes the inputs plus enough fuel for the recipe's energy, and an `EntityCraftJob` has the worker fetch them, work the recipe's `time` at the station, and carry the output away. One craft per station at a time; a `MakeCount` order goes when it is done.
   - Inputs, outputs and fuels are legacy Resources through `MaterialResourceBridge` (material id → `EResource`, e.g. `baked_potato` → `BakedPotato`), the crafting counterpart of `EntityCostBridge`.
   - Trap: the output stays in the worker's inventory. Colonists don't empty their inventory on their own (JOB-15), so only that colonist can use it until the player empties it.
   - The player gives orders in `UIStationPanel`, opened by clicking a built station (`StationSelectionService`; see [ui.md](ui.md)).
   - Not yet: unattended crafting (`activeCrafting: false`, ENT-20), the station's active sprite (ENT-21).
 - **Doors (`EntityDoorService`).** Every frame, a built door with a human (colonist or trader) within 0.9 tiles of its centre opens; it closes 0.5 real seconds after the last one leaves. On a change it calls `EntityTileService.Refresh`, so the tile's flags and view update. An open door doesn't block light (`Tile.PostChangeObject`) and draws from `open_sprite_path`. A door is walkable whether open or closed, so it never splits a region: inside and outside a ring of walls with a door are one region.
-- **Farms (`EntityFarmService`).** A field is a built entity with a `Building` and a `Plant`. Building or sowing one turns dirt into mud, as legacy sowing did.
+- **Farms (`EntityFarmService`).** A field is a built entity with a `Building` and a `Plant`. Building or sowing one turns dirt into mud.
   - States (`EPlantState`, saved by name): `Growing` → `Grown` → harvested → `Empty` → sown → `Growing`. A new field starts `Growing` (free planting).
-  - Every game minute a growing field adds `CalculateGrowthRate(tile)` minutes: brightness × a precipitation multiplier × a temperature multiplier, clamped to 0–1 (the legacy formulas, as static methods). `growth_time_days` is in game days at a full rate; legacy farms took twice as long (RES-8).
+  - Every game minute a growing field adds `CalculateGrowthRate(tile)` minutes: brightness × a precipitation multiplier × a temperature multiplier, clamped to 0–1 (static methods). `growth_time_days` is in game days at a full rate.
   - A ripe field gets an `EntityHarvestJob`: the worker gets `Random.Range(min, max + 1)` of each harvest resource. An empty field gets an `EntitySowJob` (work time from `BuildTime`, cost `sow_cost`) only once no field in its region is ripe, so colonists harvest first and then re-sow (the user's rule; job priorities aren't applied, JOB-7).
-  - The field's job is `PlantComponent.CurrentJob`; unbuilding cancels it. A loaded field queues its job again on the next minute.
+  - The field's job is `PlantComponent.CurrentJob`; unbuilding cancels it. A loaded field queues its job again on the next minute. `GrowAll()` ripens every field (debug command `growfarms`).
   - Kept open for later (the user's wish): `sow_cost` can hold seeds or the crop itself, and the build menu is the place to gate crops behind research or purchase.
 - **Trading posts.** `TradingPostComponent` is only a marker: caravans head for one in their spawn region (`IWorldObjectQuery.GetTradingPostTilesInRegion`). It has no storage, so colonists don't haul into it. Trade itself is [../plans/trade.md](../plans/trade.md).
 - **`CostService.ComputeFinalCost(entity)`** starts from the base recipe, applies a material override (by material, then by class) if the material has one, then applies any other `ICostProvider`s.
 - **`StatService.TryGet(entity, stat)`** returns `(base + Σadd) × Πmul` over the `IStatProvider` modifiers. `EntityBuildJob` uses it for `EStat.BuildTime`.
-  - Every buildable entity has a `BaseStats` component with `BuildTime`, ported from the legacy `objects.txt` `TimeToBuild`.
+  - Every buildable entity has a `BaseStats` component with `BuildTime`, ported from the old object data.
   - Material modifiers apply on top, e.g. `wood` has a ×0.95 `BuildTime` modifier.
   - `Integrity` and `Flammability` are stats too (D3, ENT-16): e.g. a wall has base `Integrity` 1000, and granite multiplies it by 4. A modifier applies to everything made of that material.
 - **`EntityCostBridge.ToResourceAmounts(ingredients)`** turns entity `Ingredient`s into legacy `ResourceAmount`s, so the job, hauling and inventory code can pay entity costs (decision D1).
@@ -84,7 +82,7 @@ Components added at runtime, not from JSON:
 - **Entities on tiles (`EntityTileService`).** Each tile holds at most one entity per layer (`Tile.GetEntityAtLayer`, `Tile.Entities`), **blueprints included**, so nothing else can be planned on that layer.
   - `EntityTileService` is the only writer. `LocationService.MoveToTile` calls `Place` after it sets `OccupiedTilesComponent`, and `RemoveAnyLocation`/`Despawn` call `Remove`. So the tiles always match the entity's location.
   - `Refresh(entity)` re-applies an entity to its tiles after it changes, e.g. when a blueprint is built.
-  - `Tile.PostChangeObject` and `SetWalkSpeed` fold in only **built** entities (no `BlueprintMarkerComponent`): walkable, blocks light, walk speed, and `buildable` when the entity is on a higher layer than any legacy object. Walkability changes update regions (see [map.md](map.md)).
+  - `Tile.PostChangeObject` and `SetWalkSpeed` fold in only **built** entities (no `BlueprintMarkerComponent`): walkable, blocks light, walk speed, and `buildable` from the highest layer that has one. The roof layer is left out of the walk speed, so a roof doesn't slow the ground under it. Walkability changes update regions (see [map.md](map.md)).
   - `OnTilesChanged` tells `EntityViewManager` to redraw the entities on and around those tiles (connected sprites).
 - **`BlueprintBuilder.CreateBlueprint(registry, defId, materialId, tile, rotation)`** does, in order:
   1. build the entity from its definition (unregistered)
@@ -94,43 +92,65 @@ Components added at runtime, not from JSON:
   3. add `RequiredResourcesComponent(cost)` and `BlueprintMarkerComponent`
   4. `LocationService.MoveToTile`
   5. `EntityRegistry.Add`
-- **`BlueprintBuilder.RemoveBlueprint(registry, entity)`** despawns and unregisters a blueprint (on cancel, or when setting up its job fails).
+- **`BlueprintBuilder.RemoveEntity(registry, entity)`** despawns and unregisters an entity, blueprint or built (on cancel, when setting up its job fails, and on deconstruction).
+- **`EntityTeardownService`** empties the world on `EState.QuitToMenu`: it cancels the build and remove jobs, then unbuilds and unregisters every entity, so lights, containers, field jobs and views go through their normal events (FLOW-2).
 - **Rendering.**
   - `EntityViewManager` (MonoBehaviour, on its own root GameObject) creates an `EntityView` per entity. It is resolved eagerly from a `RegisterBuildCallback` in `EntityServiceInstaller`, because nothing injects it.
-  - An `EntityView` positions itself from `WorldLocationComponent` (tile centre plus the `pivot_x`/`pivot_y` correction), sorts at `SortingOrder.Object + layer` like legacy objects (floors under furniture), takes its tile's light colour each frame it changes, and draws at 50% alpha while the entity has a `BlueprintMarkerComponent`.
+  - An `EntityView` positions itself from `WorldLocationComponent` (the centre of its footprint, `BuildingComponent.GetCentreOffset`, plus the `pivot_x`/`pivot_y` correction), sorts at `SortingOrder.Object + layer` (floors under furniture), takes its tile's light colour each frame it changes, and draws at 50% alpha while the entity has a `BlueprintMarkerComponent`.
+  - **A built roof isn't drawn**, only its blueprint: its sprite is the menu icon, and drawn it would hide the room. The debug command `viewroofs` shows where roofs are.
   - `EntitySprites.GetSprite(entity)` picks the sprite. The sheet comes from the door's `open_sprite_path` while it is open, else `material_sprite_paths[material]`, falling back to `sprite_path`. Then, by `sprite_mode`:
     - `single`: the sheet's first sprite.
-    - `rotations`: the sprite at the `WorldLocationComponent.Rotation` index. `EntityBuildJobParams.SetRotation` wraps at the sheet length, as legacy `BuildJobParams` does. The transform is never rotated.
+    - `rotations`: the sprite at the `WorldLocationComponent.Rotation` index. `EntityBuildJobParams.SetRotation` wraps at the sheet length. The transform is never rotated. A multi-tile sheet (`gin`, 2x1) needs each sprite drawn centred on its rotated footprint; `EntityDataTests` checks it.
     - `growth`: the sheet split evenly over the plant's growth (`PlantComponent.GetSpriteIndex`); the last sprite once ripe.
-    - `connected`: the legacy bitmask rule (`ResourceManager.BitSumObjects`). Each of the 8 neighbours holding an entity with the same `DefinitionId` on the same layer adds its bit, and a diagonal counts only if both orthogonal neighbours beside it match. The sum maps through `Map.bitmaskMap` to one of 47 sprites. Blueprints count, so planned walls already show their shape, and materials don't matter (a wood wall joins a granite wall).
-  - `EntitySpriteLoader.LoadSheet(path)` caches whole sliced sheets with `Resources.LoadAll<Sprite>`, the same call (so the same sprite order) as legacy `ObjectPrefab`. `Load(path)` returns the first sprite (icons).
-  - `sprite_path` values point into the legacy sheets, e.g. `Sprites/Objects/Torch/torch-base`. The legacy rule picks the mode: objects with `Bitmasking` are `connected`; others with a `-bitmask` sheet are `rotations`.
+    - `connected`: each of the 8 neighbours holding an entity with the same `DefinitionId` on the same layer adds its bit, and a diagonal counts only if both orthogonal neighbours beside it match. The sum maps through `Map.bitmaskMap` to one of 47 sprites. Blueprints count, so planned walls already show their shape, and materials don't matter (a wood wall joins a granite wall).
+  - `EntitySpriteLoader.LoadSheet(path)` caches whole sliced sheets with `Resources.LoadAll<Sprite>`. `Load(path)` returns the first sprite (icons).
+  - `sprite_path` values are e.g. `Sprites/Objects/Torch/torch-base`. A `-bitmask` sheet is either `connected` (walls, fences, floors) or `rotations` (furniture); its name doesn't say which.
 
-## Build path (behind a debug flag)
-1. Enable *Snowship → Snowship Debug Settings → "Use Entity System for Buildings"*. The flag is stored in `PlayerPrefs` as `DebugSettings/Use Entity System for Buildings`.
-2. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category, leaving out the `Farm` and `Terraform` categories. With the flag on, `CreateFarmButtons` lists the `Farm` category under the Farm button instead of the legacy PlantFarm and HarvestFarm jobs (harvesting and sowing are automatic).
-3. Clicking one calls `SelectionManager.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(new EntityBuildJobParams(def))`.
-   - An entity with `MaterialOptions` gets the legacy variation row: right-click opens one button per material (`EntityBuildJobParams.GetMaterialIds`: the listed materials in order, then members of allowed classes), each showing that material's sprite.
+## Build path
+1. `UIActionsPanelPresenter.CreateBuildButtons` groups the non-abstract `JsonEntity`s by category and sub-category, leaving out the `Farm` and `Terraform` categories. `CreateFarmButtons` lists the `Farm` category under the Farm button (harvesting and sowing are automatic).
+2. Clicking one calls `SelectionManager.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(new EntityBuildJobParams(def))`.
+   - An entity with `MaterialOptions` gets a row of variations: right-click opens one button per material (`EntityBuildJobParams.GetMaterialIds`: the listed materials in order, then members of allowed classes), each showing that material's sprite.
    - Picking one calls `SetMaterial` and renames the item (e.g. "Granite Wall"). The pick is kept for later drags; it starts at the default material.
-4. On drag-release, `SelectionManager.CreateJobAtTile` runs for each tile:
-   - Placement was already checked by `EntityBuildJobParams`: every footprint tile must be walkable, buildable and plant-free, with nothing on the entity's layer (legacy object, entity or blueprint, or a job on that layer). It is checked again just before each blueprint is created, because an earlier one in the same drag may overlap.
-   - It calls `BlueprintBuilder.CreateBlueprint(...)` with `EntityBuildJobParams.MaterialId` (null means the default material). The job's `Layer` is the entity's layer, the same numbering as legacy `BuildJob`.
+3. On drag-release, `SelectionManager.CreateJobAtTile` runs for each tile:
+   - Placement was already checked by `EntityBuildJobParams` (see Placement rules). It is checked again just before each blueprint is created, because an earlier one in the same drag may overlap.
+   - It calls `BlueprintBuilder.CreateBlueprint(...)` with `EntityBuildJobParams.MaterialId` (null means the default material). The job's `Layer` is the entity's layer.
    - It creates the `EntityBuildJob` and calls `InitializeEntity(entity)`, which:
      - fills `RequiredResources` from `RequiredResourcesComponent` via `EntityCostBridge`
      - sets the work time and XP from `StatService` `BuildTime`
      - hides the base job preview, since `EntityView` draws the blueprint
    - Then `JobManager.AddJob`.
    - If anything throws, the blueprint and job are removed again and the exception is logged.
-5. A colonist reserves the cost, collects it from containers (`CollectResourcesJob`), walks to the blueprint and works on it.
-6. On finish, `EntityBuildJob.OnJobFinished`:
+4. A colonist reserves the cost, collects it from containers (`CollectResourcesJob`), walks to the blueprint and works on it.
+5. On finish, `EntityBuildJob.OnJobFinished`:
    - the base job consumes the resources
    - `BlueprintBuilder.CompleteBuild` removes the `BlueprintMarkerComponent` (the view turns opaque) and calls `EntityTileService.Refresh`, which applies the now-built entity to its tiles (e.g. a torch sets walk speed 0.5, and a wall makes its tile unwalkable, blocks light and splits the region if it cuts one) and fires `OnEntityBuilt` (a torch starts to light)
-7. **Cancel:** *Remove → Cancel* drags over tiles, and `JobManager.CancelJobsAtTiles` calls `IJob.Cancel()`.
+6. **Cancel:** *Remove → Cancel* drags over tiles, and `JobManager.CancelJobsAtTiles` calls `IJob.Cancel()`.
    - Reservations are released, and any collect job in progress is closed.
    - `EntityBuildJob.OnJobCancelled` removes the blueprint entity.
-   - Only blueprints are cancelled this way. There is no deconstruct job for built entities yet.
+   - Only blueprints are cancelled this way. Built entities are taken down with *Remove* (below).
 
-Steps 5–7 were confirmed in Play mode on 2026-09-29, with Wood hauled from a legacy chest; see the [M2 devlog](../devlog/2026-09-29-entity-m2.md). Walls (a 5×5 ring of wood and granite) were confirmed on 2026-12-12; see the [M3 devlog](../devlog/2026-12-12-entity-m3-walls.md).
+### Placement rules
+`EntityBuildJobParams.TileAllowed` checks every tile of the footprint. The base rules: walkable, buildable, no plant, and nothing on the entity's layer (entity, blueprint or job). The definition's `Building` data adds to or changes them:
+
+| Key | Effect | Used by |
+|---|---|---|
+| `placement: ["OnWater"]` | Liquid water, in place of buildable ground | dock |
+| `placement: ["NoRoof"]` | Nothing that already has a roof | roof, farms |
+| `placement: ["NearSupport"]` | Something to hold it within 5 tiles (`SelectionConditions.SupportDistance`) | roof |
+| `placement: ["NoFarm"]` | Not on a field | floors, dock |
+| `placement: ["NoObjects"]` | No floor or object | farms |
+| `floor_under: true` | Floors can be built under it although it can't be walked through | fence |
+| `drag_outline: true` | Dragging an area places its outline | wall, fence |
+
+To add a rule: append to `EPlacementRule` (the JSON holds the names), handle it in `EntityBuildJobParams`, and give `EntityDataTests` the entities that should have it.
+
+### Deconstructing
+- *Remove* queues a `RemoveJob` on the topmost built entity of each tile: the object first, then the floor. A multi-tile entity gets one job. *Remove Roof* queues a `RemoveRoofJob`.
+- `RemoveJob.Deconstruct(entity, worker)` gives the worker the **whole** cost back and everything that was in a container, sends jobs that had reserved from that container back to Ready, gets a sleeper out of a bed, and removes the entity. With `worker` null nothing is given back (debug console).
+- Trap: the materials stay in the worker's inventory (JOB-15).
+- `RemoveRoofJob` on a natural mountain roof only clears the roof and gives nothing.
+
+Confirmed in Play mode: hauling, building and cancelling ([M2](../devlog/2026-09-29-entity-m2.md)), walls ([M3](../devlog/2026-12-12-entity-m3-walls.md)), placement rules and deconstructing ([M5](../devlog/2026-12-15-entity-m5-cutover.md)).
 
 ## Saving (decision D5)
 The rest of the game can't save yet (PERS-1), so nothing calls this outside the round-trip check until plan M7.
@@ -147,7 +167,7 @@ The rest of the game can't save yet (PERS-1), so nothing calls this outside the 
 3. Register the factory in `EntityServiceInstaller` (`builder.Register<IJsonComponentFactory, XFactory>(Lifetime.Singleton)`), and add it to the factory list in `EntityDataTests.LoadData`.
 4. Update the Entities JSON editor if it needs a custom inspector: `Assets/Editor/JsonEditors/Editors/EntitiesEditor/JsonEntitiesEditorComponents.cs`.
 5. If it has state the definition can't give back, implement `ISaveableComponent` (see Saving).
-6. If a gameplay system should find it, add it to `IWorldObjectQuery` (until the cutover) or query `IEntityQuery.GetBuiltComponents<T>()`.
+6. If a gameplay system should find it, query `IEntityQuery.GetBuiltComponents<T>()`; add it to `IWorldObjectQuery` when jobs or needs use it.
 
 ## Open issues
-Open: ENT-5, ENT-8, ENT-9, ENT-17, ENT-20, ENT-21, ENT-22, JOB-7, JOB-15, MAT-1, MAT-2. Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. Fixed in M2: ENT-7, ENT-11. Fixed in M3: ENT-6, ENT-12, ENT-13, ENT-16. Fixed in M4: ENT-15, ENT-18, ENT-19. See [issues.md](../issues.md).
+Open: ENT-5, ENT-8, ENT-20, ENT-21, ENT-22, JOB-7, JOB-15, MAT-1, MAT-2. Fixed in M1: ENT-1 to ENT-4, ENT-10, ENT-14. Fixed in M2: ENT-7, ENT-11. Fixed in M3: ENT-6, ENT-12, ENT-13, ENT-16. Fixed in M4: ENT-15, ENT-18, ENT-19. Fixed in M5: ENT-9, ENT-17, ED-1. See [issues.md](../issues.md).

@@ -14,9 +14,6 @@ namespace Snowship.NResource
 			int volume,
 			int price,
 			int fuelEnergy,
-			Dictionary<ObjectPrefabSubGroup.ObjectSubGroupEnum, List<ObjectPrefab.ObjectEnum>> craftingObjects,
-			int craftingEnergy,
-			int craftingTime,
 			int nutrition
 		) : base(
 			type,
@@ -25,10 +22,7 @@ namespace Snowship.NResource
 			weight,
 			volume,
 			price,
-			fuelEnergy,
-			craftingObjects,
-			craftingEnergy,
-			craftingTime
+			fuelEnergy
 		) {
 			this.nutrition = nutrition;
 		}

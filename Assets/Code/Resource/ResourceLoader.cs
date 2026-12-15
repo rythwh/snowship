@@ -37,7 +37,6 @@ namespace Snowship.NResource
 			Price,
 			Food,
 			Fuel,
-			Crafting,
 			Clothing
 		}
 
@@ -49,14 +48,6 @@ namespace Snowship.NResource
 		private enum ResourceFuelPropertyEnum
 		{
 			FuelEnergy
-		}
-
-		private enum ResourceCraftingPropertyEnum
-		{
-			Objects,
-			CraftingEnergy,
-			CraftingTime,
-			Resources
 		}
 
 		private enum ResourceClothingPropertyEnum
@@ -72,14 +63,12 @@ namespace Snowship.NResource
 
 		public void CreateResources() {
 
-			Dictionary<EResource, List<(EResource resource, float amount)>> craftingResourcesTemp = new();
-
 			List<KeyValuePair<string, object>> resourceGroupProperties = PersistenceUtilities.GetKeyValuePairsFromLines(UnityEngine.Resources.Load<TextAsset>(@"Data/resources").text.Split('\n').ToList());
 			foreach (KeyValuePair<string, object> resourceGroupProperty in resourceGroupProperties) {
 				switch ((ResourceGroupPropertyEnum)Enum.Parse(typeof(ResourceGroupPropertyEnum), resourceGroupProperty.Key)) {
 					case ResourceGroupPropertyEnum.ResourceGroup:
 
-						ResourceGroup resourceGroup = ParseResourceGroup(craftingResourcesTemp, resourceGroupProperty);
+						ResourceGroup resourceGroup = ParseResourceGroup(resourceGroupProperty);
 						ResourceGroup.resourceGroups.Add(resourceGroup.type, resourceGroup);
 
 						break;
@@ -100,36 +89,9 @@ namespace Snowship.NResource
 					resourceQuery.ResourceClassToResources[resourceClassEnum].Add(resource);
 				}
 			}
-
-			// Set Crafting Resources
-			foreach (KeyValuePair<EResource, List<(EResource resource, float amount)>> craftingResourceToResourceAmount in craftingResourcesTemp) {
-				List<Resource> resourcesToApplyTo = new();
-				Resource craftableResource = resourceQuery.GetResourceByEnum(craftingResourceToResourceAmount.Key);
-				if (craftableResource.classes.Contains(Resource.ResourceClassEnum.Clothing)) {
-					Clothing craftableClothing = (Clothing)craftableResource;
-					foreach (Clothing resource in resourceQuery.GetResourcesInClass(Resource.ResourceClassEnum.Clothing).Select(r => (Clothing)r).Where(c => c.prefab.clothingType == craftableClothing.prefab.clothingType)) {
-						resourcesToApplyTo.Add(resource);
-					}
-				} else {
-					resourcesToApplyTo.Add(craftableResource);
-				}
-				foreach (Resource resource in resourcesToApplyTo) {
-					foreach ((EResource resource, float amount) resourceAmount in craftingResourceToResourceAmount.Value) {
-						float amount = resourceAmount.amount;
-						if (amount is < 1 and > 0) {
-							resource.amountCreated = Mathf.RoundToInt(1 / amount);
-							resource.craftingResources.Add(new ResourceAmount(resourceQuery.GetResourceByEnum(resourceAmount.resource), 1));
-						} else {
-							resource.amountCreated = 1;
-							resource.craftingResources.Add(new ResourceAmount(resourceQuery.GetResourceByEnum(resourceAmount.resource), Mathf.RoundToInt(resourceAmount.amount)));
-						}
-					}
-				}
-			}
 		}
 
 		private ResourceGroup ParseResourceGroup(
-			Dictionary<EResource, List<(EResource resource, float amount)>> craftingResourcesTemp,
 			KeyValuePair<string, object> resourceGroupProperty
 		) {
 			ResourceGroup.ResourceGroupEnum? groupType = null;
@@ -147,7 +109,7 @@ namespace Snowship.NResource
 
 									System.Diagnostics.Debug.Assert(groupType != null, nameof(groupType) + " != null");
 
-									Resource resource = ParseResource(craftingResourcesTemp, groupType.Value, resourceProperty);
+									Resource resource = ParseResource(groupType.Value, resourceProperty);
 									resources.Add(resource);
 									resourceQuery.Resources.Add(resource.type, resource);
 
@@ -174,7 +136,6 @@ namespace Snowship.NResource
 		}
 
 		private Resource ParseResource(
-			Dictionary<EResource, List<(EResource resource, float amount)>> craftingResourcesTemp,
 			ResourceGroup.ResourceGroupEnum groupType,
 			KeyValuePair<string, object> resourceProperty
 		) {
@@ -189,12 +150,6 @@ namespace Snowship.NResource
 
 			// Fuel
 			int? fuelEnergy = 0;
-
-			// Crafting
-			Dictionary<ObjectPrefabSubGroup.ObjectSubGroupEnum, List<ObjectPrefab.ObjectEnum>> craftingObjects = new();
-			int? craftingEnergy = 0;
-			int? craftingTime = 0;
-			// craftingResources -> craftingResourcesTemp
 
 			// Clothing
 			EBodySection? clothingAppearance = null;
@@ -248,44 +203,6 @@ namespace Snowship.NResource
 							}
 						}
 						break;
-					case ResourcePropertyEnum.Crafting:
-						foreach (KeyValuePair<string, object> craftingProperty in (List<KeyValuePair<string, object>>)resourceSubProperty.Value) {
-							switch ((ResourceCraftingPropertyEnum)Enum.Parse(typeof(ResourceCraftingPropertyEnum), craftingProperty.Key)) {
-								case ResourceCraftingPropertyEnum.Objects:
-									foreach (string objectSubGroupString in ((string)craftingProperty.Value).Split(';')) {
-										ObjectPrefabSubGroup.ObjectSubGroupEnum objectSubGroupEnum = (ObjectPrefabSubGroup.ObjectSubGroupEnum)Enum.Parse(typeof(ObjectPrefabSubGroup.ObjectSubGroupEnum), objectSubGroupString.Split(':')[0]);
-										craftingObjects.Add(
-											objectSubGroupEnum,
-											null
-										);
-										if (objectSubGroupString.Split(':').Count() > 1) {
-											craftingObjects[objectSubGroupEnum] = new List<ObjectPrefab.ObjectEnum>();
-											foreach (string objectString in objectSubGroupString.Split(':')[1].Split(',')) {
-												craftingObjects[objectSubGroupEnum].Add((ObjectPrefab.ObjectEnum)Enum.Parse(typeof(ObjectPrefab.ObjectEnum), objectString));
-											}
-										}
-									}
-									break;
-								case ResourceCraftingPropertyEnum.CraftingEnergy:
-									craftingEnergy = int.Parse((string)craftingProperty.Value);
-									break;
-								case ResourceCraftingPropertyEnum.CraftingTime:
-									craftingTime = int.Parse((string)craftingProperty.Value);
-									break;
-								case ResourceCraftingPropertyEnum.Resources:
-									craftingResourcesTemp.Add(type.Value, new List<(EResource resource, float amount)>());
-									foreach (string resourceAmountString in ((string)craftingProperty.Value).Split(',')) {
-										float amount = float.Parse(resourceAmountString.Split(':')[1]);
-										craftingResourcesTemp[type.Value]
-											.Add(((EResource)Enum.Parse(typeof(EResource), resourceAmountString.Split(':')[0]), amount));
-									}
-									break;
-								default:
-									Debug.LogError("Unknown resource crafting property: " + craftingProperty.Key + " " + craftingProperty.Value);
-									break;
-							}
-						}
-						break;
 					case ResourcePropertyEnum.Clothing:
 						foreach (KeyValuePair<string, object> clothingProperty in (List<KeyValuePair<string, object>>)resourceSubProperty.Value) {
 							switch ((ResourceClothingPropertyEnum)Enum.Parse(typeof(ResourceClothingPropertyEnum), clothingProperty.Key)) {
@@ -333,9 +250,6 @@ namespace Snowship.NResource
 					volume.Value,
 					price.Value,
 					fuelEnergy.Value,
-					craftingObjects,
-					craftingEnergy.Value,
-					craftingTime.Value,
 					foodNutrition.Value
 				);
 			}
@@ -359,9 +273,6 @@ namespace Snowship.NResource
 					volume.Value,
 					price.Value,
 					fuelEnergy.Value,
-					craftingObjects,
-					craftingEnergy.Value,
-					craftingTime.Value,
 					clothingPrefab,
 					string.Empty // TODO Fix this too
 				);
@@ -373,10 +284,7 @@ namespace Snowship.NResource
 				weight.Value,
 				volume.Value,
 				price.Value,
-				fuelEnergy.Value,
-				craftingObjects,
-				craftingEnergy.Value,
-				craftingTime.Value
+				fuelEnergy.Value
 			);
 			return resource;
 		}

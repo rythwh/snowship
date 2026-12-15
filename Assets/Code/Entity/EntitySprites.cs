@@ -49,7 +49,7 @@ namespace Snowship.NEntity
 				: 1;
 		}
 
-		// Same rule as legacy object bitmasking (ResourceManager.BitSumObjects): each of the 8 neighbours holding an entity
+		// Each of the 8 neighbours holding an entity
 		// of the same definition on the same layer adds its bit, and a diagonal only counts when both orthogonal
 		// neighbours beside it also match. Blueprints count, so a planned wall already shows its final shape.
 		private static int GetConnectedIndex(Entity entity, Tile tile)

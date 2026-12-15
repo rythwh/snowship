@@ -1,6 +1,5 @@
 // Entity M4 farm setup: two wheat field blueprints side by side near the first colonist, through the real
-// SelectionManager.OnSelectCanceled path (planting is free, so no materials are needed). Needs *Use Entity System for
-// Buildings*. Once they are built, run m4-farm.cs.
+// SelectionManager.OnSelectCanceled path (planting is free, so no materials are needed). Once they are built, run m4-farm.cs.
 var map = Snowship.GameManager.Get<Snowship.NMap.IMapQuery>().Map;
 var sel = Snowship.GameManager.Get<Snowship.NSelection.SelectionManager>();
 var jr = Snowship.GameManager.Get<Snowship.NJob.JobRegistry>();

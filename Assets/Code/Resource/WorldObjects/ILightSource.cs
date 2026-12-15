@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Snowship.NResource
 {
-	// A legacy LightSource or an entity's LightComponent. Tiles key their light by this (ENT-15).
+	// Something that lights the tiles around it (LightComponent). Tiles key their light by this.
 	public interface ILightSource
 	{
 		Color LightColour { get; }

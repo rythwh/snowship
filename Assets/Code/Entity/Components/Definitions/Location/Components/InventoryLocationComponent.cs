@@ -2,7 +2,7 @@
 
 namespace Snowship.NEntity
 {
-	public class InventoryLocationComponent : ILocation
+	public class InventoryLocationComponent : IEntityLocation
 	{
 		public Inventory Inventory { get; private set; }
 

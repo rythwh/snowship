@@ -5,7 +5,7 @@
 - `ParseCommandInput` maps the first word to the `Commands` enum.
 - `help` lists everything. Examples:
   - `spawncolonists`, `spawncaravans`, `sethealth`, `setneed`, `setmood`, `changeinvamt`
-  - tile inspect/edit (`selecttiles`, `changetiletype`, `changetileobj`, `changetileplant`)
+  - tile inspect/edit (`selecttiles`, `changetiletype`, `changetileplant`), and entities on the selected tiles: `changetileobj <id> (rotation) (material)` builds one for free, `removetileobj (layer)`, `listtileobjs`
   - `campos`/`camzoom`, `settime`, `pause`, `togglesuncycle`
   - map overlays (`viewregions`, `viewheightmap`, `viewtemperature`, `viewprecipitation`, `viewbiomes`, `viewrivers`, `viewregionblocks`, shadow views, `viewroofs`, `viewhidden`)
   - `listjobs`, `growfarms`, `opentrademenu`
@@ -14,10 +14,9 @@
 ## Editor windows (menu **Snowship/…**, `Assets/Editor/`)
 | Menu item | File | Purpose |
 |---|---|---|
-| Snowship Debug Settings | `Assets/Editor/DebugSettingsWindow.cs` | Toggles stored in `PlayerPrefs` as `DebugSettings/<name>`: **Quick Start**, **Use Entity System for Buildings** |
+| Snowship Debug Settings | `Assets/Editor/DebugSettingsWindow.cs` | Toggles stored in `PlayerPrefs` as `DebugSettings/<name>`: **Quick Start** |
 | Entities JSON Editor | `Assets/Editor/JsonEditors/Editors/EntitiesEditor/` | Edit `entities.json`: component inspectors, material options, variations, validation |
 | Materials JSON Editor | `Assets/Editor/JsonEditors/Editors/MaterialsEditor/` | Edit `materials.json` |
-| Entity JSON Editor (old) | `Assets/Editor/JsonEditors/old_JsonEntitiesEditor.cs` | Superseded (ED-1) |
 | Recent Assets Tracker | `Assets/Editor/RecentAssetsWindow.cs` | Quick access to recently used assets |
 | Replace Fonts / Text To TextMeshPro | `Assets/Editor/FontReplacer.cs`, `Assets/Editor/TextToTextMeshPro.cs` | One-off UI migration helpers |
 
@@ -33,7 +32,7 @@ Run these from Git Bash.
 | `tools/unity-log.sh errors` | Fallback when the Editor isn't reachable: de-duplicated compile errors from `Logs/Editor.log`, split into project vs packages (the log accumulates, so older errors stay in it) |
 | `tools/unity-log.sh exceptions` / `tail [N]` / `warnings` | Runtime exceptions, the log tail, project warnings |
 | `tools/check-docs.sh` | Fails if any path referenced from `docs/` or `CLAUDE.md` no longer exists |
-| `tools/playtest/*.cs` | Snippets for `command eval_file` in Play mode (spawn a Wood chest, place torches, unpause, status, cancel mid-haul, the M4 bed/chest/light checks and the entity save round-trip). See `tools/playtest/README.md` |
+| `tools/playtest/*.cs` | Snippets for `command eval_file` in Play mode (spawn a Wood chest, place torches, unpause, status, cancel mid-haul, the M4 bed/chest/light checks, the entity save round-trip, and the M5 placement, deconstructing and teardown checks). See `tools/playtest/README.md` |
 | `tools/unity.sh command run_tests --mode EditMode --json` | Runs the EditMode tests in `Assets/Tests/EditMode/` (data and pure logic, TEST-1). `list_tests --mode EditMode` lists them |
 
 About `tools/unity.sh`:

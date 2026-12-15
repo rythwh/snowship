@@ -1,5 +1,5 @@
 // Clicks the "Granite" button in the Wall item's material row, then left-clicks the Wall item, through the buttons' own
-// click handlers (needs Use Entity System for Buildings). Reports the item label and what SelectionManager will place.
+// click handlers. Reports the item label and what SelectionManager will place.
 var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 var rowField = typeof(Snowship.NUI.UIActionItemButtonElementComponent).GetField("variationsLayoutGroup", flags);
 var leftClick = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { button = UnityEngine.EventSystems.PointerEventData.InputButton.Left };

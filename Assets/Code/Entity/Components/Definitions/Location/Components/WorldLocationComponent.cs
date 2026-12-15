@@ -2,7 +2,7 @@
 
 namespace Snowship.NEntity
 {
-	public class WorldLocationComponent : ILocation
+	public class WorldLocationComponent : IEntityLocation
 	{
 		public Tile Tile { get; private set; }
 		public int Rotation { get; private set; }

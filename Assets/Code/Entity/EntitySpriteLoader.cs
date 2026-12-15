@@ -8,7 +8,7 @@ namespace Snowship.NEntity
 	{
 		private static readonly Dictionary<string, Sprite[]> sheetsByPath = new();
 
-		// The sliced sheet in Resources.LoadAll order, the same call (and so the same indices) legacy ObjectPrefab uses
+		// The sliced sheet in Resources.LoadAll order
 		public static IReadOnlyList<Sprite> LoadSheet(string spritePath)
 		{
 			if (string.IsNullOrEmpty(spritePath)) {

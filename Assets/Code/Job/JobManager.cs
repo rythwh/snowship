@@ -240,11 +240,5 @@ namespace Snowship.NJob
 			args?.UpdateJobPreviewSprite();
 			return args?.JobPreviewSprite ?? jobDefinition?.Icon ?? sharedReferences.SelectionSprite;
 		}
-
-		public CreateResourceJob CreateResource(CraftableResourceInstance resource, CraftingObject craftingObject) {
-			CreateResourceJob job = new(craftingObject, resource);
-			AddJob(job);
-			return job;
-		}
 	}
 }

@@ -30,7 +30,8 @@ namespace Snowship.NJob
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 
-			if (container == null) {
+			// The container may have been removed in the meantime
+			if (container?.Tile == null) {
 				return;
 			}
 			Inventory.TransferResourcesBetweenInventories(

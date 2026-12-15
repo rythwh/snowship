@@ -135,7 +135,6 @@ namespace Snowship.NCaravan
 				numTraders = edgeTilesCloseToTargetSpawnTile.Count;
 			}
 
-			// Legacy trading posts and entity trading post markers (ENT-15 bridge)
 			List<Tile> tradingPostTiles = worldObjectQuery.GetTradingPostTilesInRegion(targetSpawnTile.region);
 
 			Tile targetTile;

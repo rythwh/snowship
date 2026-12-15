@@ -4,6 +4,7 @@ using System.Linq;
 using Snowship.NMap.Models.Structure;
 using Snowship.NMap.NTile;
 using Snowship.NColonist;
+using Snowship.NEntity;
 using Snowship.NLife;
 using Snowship.NMap;
 using Snowship.NProfession;
@@ -107,7 +108,7 @@ namespace Snowship.NHuman
 			if (WanderTimer <= 0) {
 				List<Tile> validWanderTiles = Tile.SurroundingTiles[EGridConnectivity.EightWay]
 					.Where(tile => tile is { walkable: true, buildable: true })
-					.Where(tile => tile.GetObjectInstanceAtLayer(2) == null)
+					.Where(tile => tile.GetBuiltEntityAtLayer(BuildingComponent.ObjectLayer) == null)
 					.Where(tile => HumanQuery.Humans.FirstOrDefault(human => human.Tile == tile) == null)
 					.ToList();
 				if (stayNearOptional is { } stayNear) {

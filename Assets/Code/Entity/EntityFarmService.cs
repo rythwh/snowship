@@ -11,7 +11,7 @@ using VContainer.Unity;
 namespace Snowship.NEntity
 {
 	// Runs entity farm fields (a built entity with a Building and a Plant): building a field sows it, then every game
-	// minute the crop grows by its tile's light, rain and temperature (legacy Farm's formula). A grown crop gets a
+	// minute the crop grows by its tile's light, rain and temperature (CalculateGrowthRate). A grown crop gets a
 	// harvest job; a harvested field gets a sow job, but only once no field in its region is waiting to be harvested,
 	// so colonists harvest first and sow after (the user's choice). Jobs aren't saved: they are queued again from the
 	// plant's state after a load.
@@ -59,13 +59,26 @@ namespace Snowship.NEntity
 			entityEvents.OnEntityUnbuilt -= OnEntityUnbuilt;
 		}
 
+		// For the debug console: every growing crop is grown at once, and harvests are queued on the next minute
+		public int GrowAll()
+		{
+			int grown = 0;
+			foreach (Entity entity in entityQuery.BuiltEntities) {
+				if (IsField(entity, out PlantComponent plant) && plant.Grow(plant.GrowthTarget)) {
+					Redraw(entity);
+					grown += 1;
+				}
+			}
+			return grown;
+		}
+
 		private static bool IsField(Entity entity, out PlantComponent plant)
 		{
 			plant = null;
 			return entity.TryGet(out BuildingComponent _) && entity.TryGet(out plant);
 		}
 
-		// Building the field is the first sowing (legacy PlantFarmJob). Also runs on load, where the plant's saved state
+		// Building the field is the first sowing. Also runs on load, where the plant's saved state
 		// is applied afterwards, so only the ground changes here.
 		private void OnEntityBuilt(Entity entity)
 		{
@@ -180,13 +193,13 @@ namespace Snowship.NEntity
 			}
 		}
 
-		// "Wheat" for a wheat field: its first harvest, as legacy Farm named itself
+		// "Wheat" for a wheat field: its first harvest
 		private static string GetCropName(Entity entity, PlantComponent plant)
 		{
 			return plant.Harvest.Count > 0 ? plant.Harvest[0].Resource.name : entity.DefinitionId;
 		}
 
-		// Legacy: sowing turns dirt into mud
+		// Sowing turns dirt into mud
 		private static void TurnDirtToMud(Tile tile)
 		{
 			if (tile.tileType.classes[TileType.ClassEnum.Dirt]) {
@@ -195,7 +208,7 @@ namespace Snowship.NEntity
 		}
 
 		// Game minutes of growth per game minute, 0 to 1: the tile's light (none at night) times the rain and
-		// temperature multipliers, legacy Farm's formulas
+		// temperature multipliers
 		public static float CalculateGrowthRate(Tile tile)
 		{
 			return Mathf.Clamp01(tile.brightness * CalculatePrecipitationMultiplier(tile.GetPrecipitation()) * CalculateTemperatureMultiplier(tile.temperature));

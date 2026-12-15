@@ -31,7 +31,6 @@ namespace Snowship.NMap.NTile
 		public RegionBlock squareRegionBlock;
 
 		public Biome biome;
-		public Farm farm;
 
 		private float precipitation = 0;
 		public float temperature = 0;
@@ -43,6 +42,7 @@ namespace Snowship.NMap.NTile
 
 		public bool blocksLight = false;
 
+		// Natural roof, under a mountain. Built roofs are entities (HasRoof).
 		private bool roof = false;
 		public bool CoastalWater { get; set; } = false;
 		public River River { get; set; }
@@ -57,29 +57,12 @@ namespace Snowship.NMap.NTile
 		public ILightSource primaryLightSource;
 		public float lightSourceBrightness;
 
-		public Dictionary<int, ObjectInstance> objectInstances = new();
-
 		// Entities on this tile, one per layer (BuildingComponent.Layer), blueprints included. Only built ones change
 		// walkable, buildable, light and walk speed. Written only through EntityTileService.
 		private readonly SortedDictionary<int, Entity> entitiesByLayer = new();
 		public IReadOnlyCollection<Entity> Entities => entitiesByLayer.Values;
 
 		public Plant plant;
-		public ObjectInstance Plant {
-			get {
-				objectInstances.TryGetValue(2, out ObjectInstance plant);
-				if (plant != null && plant.prefab.groupType == ObjectPrefabGroup.ObjectGroupEnum.Plant) {
-					return plant;
-				}
-				return null;
-			}
-			set {
-				if (Plant != null) {
-					RemoveObjectAtLayer(2);
-				}
-				AddObjectInstanceToLayer(value, value.prefab.layer);
-			}
-		}
 
 		public bool dugPreviously;
 
@@ -198,11 +181,6 @@ namespace Snowship.NMap.NTile
 			SetWalkSpeed();
 		}
 
-		public void SetObject(ObjectInstance instance) {
-			AddObjectInstanceToLayer(instance, instance.prefab.layer);
-			PostChangeObject();
-		}
-
 		public void PostChangeObject() {
 			bool wasWalkable = walkable;
 			bool blockedLight = blocksLight;
@@ -211,25 +189,12 @@ namespace Snowship.NMap.NTile
 			buildable = tileType.buildable;
 			blocksLight = tileType.blocksLight;
 
-			// Lowest layer to highest, so the highest object decides buildable (MAP-8)
-			foreach (KeyValuePair<int, ObjectInstance> layerToObjectInstance in objectInstances.OrderBy(kvp => kvp.Key)) {
-				ObjectInstance objectInstance = layerToObjectInstance.Value;
-				if (objectInstance == null) {
-					continue;
-				}
-				buildable = objectInstance.prefab.buildable;
-				blocksLight |= objectInstance.prefab.blocksLight;
-				walkable &= objectInstance.prefab.walkable;
-			}
-
-			int highestObjectLayer = objectInstances.Where(kvp => kvp.Value != null).Select(kvp => kvp.Key).DefaultIfEmpty(int.MinValue).Max();
-			foreach ((int layer, Entity entity) in entitiesByLayer) {
+			// Lowest layer to highest, so the highest entity decides buildable (MAP-8)
+			foreach (Entity entity in entitiesByLayer.Values) {
 				if (!TryGetBuiltBuilding(entity, out BuildingComponent building)) {
 					continue;
 				}
-				if (layer > highestObjectLayer) {
-					buildable = building.Buildable;
-				}
+				buildable = building.Buildable;
 				// An open door lets light through (EntityDoorService)
 				blocksLight |= building.BlocksLight && !(entity.TryGet(out DoorComponent door) && door.IsOpen);
 				walkable &= building.Walkable;
@@ -248,6 +213,12 @@ namespace Snowship.NMap.NTile
 
 		public Entity GetEntityAtLayer(int layer) {
 			return entitiesByLayer.GetValueOrDefault(layer);
+		}
+
+		// Leaves out blueprints
+		public Entity GetBuiltEntityAtLayer(int layer) {
+			Entity entity = GetEntityAtLayer(layer);
+			return entity != null && TryGetBuiltBuilding(entity, out _) ? entity : null;
 		}
 
 		public void AddEntity(Entity entity, int layer) {
@@ -277,76 +248,8 @@ namespace Snowship.NMap.NTile
 			return !entity.TryGet(out BlueprintMarkerComponent _) && entity.TryGet(out building);
 		}
 
-		private void AddObjectInstanceToLayer(ObjectInstance instance, int layer) {
-			if (objectInstances.ContainsKey(layer)) { // If the layer exists
-				if (objectInstances[layer] != null) { // If the object at the layer exists
-					if (instance != null) { // If the object being added exists, throw error
-						Debug.LogError("Trying to add object where one already exists at " + PositionGrid);
-					} else { // If the object being added is null, set this layer to null
-						objectInstances[layer] = null;
-					}
-				} else { // If the object at the layer does not exist
-					objectInstances[layer] = instance;
-				}
-			} else { // If the layer does not exist
-				objectInstances.Add(layer, instance);
-			}
-		}
-
-		public void RemoveObjectAtLayer(int layer) {
-			if (objectInstances.ContainsKey(layer)) {
-				ObjectInstance instance = objectInstances[layer];
-				if (instance != null) {
-					MonoBehaviour.Destroy(instance.obj);
-					foreach (Tile additionalTile in instance.additionalTiles) {
-						additionalTile.objectInstances[layer] = null;
-						additionalTile.PostChangeObject();
-					}
-					if (instance.prefab.instanceType == ObjectInstance.ObjectInstanceType.Farm) {
-						farm = null;
-					}
-					objectInstances[layer] = null;
-				}
-			}
-			PostChangeObject();
-		}
-
-		public void SetObjectInstanceReference(ObjectInstance objectInstanceReference) {
-			if (objectInstances.ContainsKey(objectInstanceReference.prefab.layer)) {
-				if (objectInstances[objectInstanceReference.prefab.layer] != null) {
-					if (objectInstanceReference != null) {
-						Debug.LogError("Trying to add object where one already exists at " + obj.transform.position);
-					} else {
-						objectInstances[objectInstanceReference.prefab.layer] = null;
-					}
-				} else {
-					objectInstances[objectInstanceReference.prefab.layer] = objectInstanceReference;
-				}
-			} else {
-				objectInstances.Add(objectInstanceReference.prefab.layer, objectInstanceReference);
-			}
-			PostChangeObject();
-		}
-
-		public ObjectInstance GetObjectInstanceAtLayer(int layer) {
-			if (objectInstances.ContainsKey(layer)) {
-				return objectInstances[layer];
-			}
-			return null;
-		}
-
-		public List<ObjectInstance> GetAllObjectInstances() {
-			List<ObjectInstance> allObjectInstances = new();
-			foreach (KeyValuePair<int, ObjectInstance> kvp in objectInstances) {
-				if (kvp.Value != null) {
-					allObjectInstances.Add(kvp.Value);
-				}
-			}
-			return allObjectInstances;
-		}
-
 		public bool HasRoof() {
-			return roof;
+			return roof || GetBuiltEntityAtLayer(BuildingComponent.RoofLayer) != null;
 		}
 
 		public void SetRoof(bool roof) {
@@ -358,19 +261,16 @@ namespace Snowship.NMap.NTile
 			if (plant != null && walkSpeed > 0.6f) {
 				walkSpeed = 0.6f;
 			}
-			ObjectInstance lowestWalkSpeedObject = objectInstances.Values.Where(o => o != null).OrderBy(o => o.prefab.walkSpeed).FirstOrDefault();
-			if (lowestWalkSpeedObject != null) {
-				walkSpeed = lowestWalkSpeedObject.prefab.walkSpeed;
-			}
 			float? lowestBuildingWalkSpeed = null;
 			foreach (Entity entity in entitiesByLayer.Values) {
-				if (TryGetBuiltBuilding(entity, out BuildingComponent building)) {
+				// Nobody walks on a roof
+				if (TryGetBuiltBuilding(entity, out BuildingComponent building) && building.Layer != BuildingComponent.RoofLayer) {
 					lowestBuildingWalkSpeed = Mathf.Min(lowestBuildingWalkSpeed ?? float.MaxValue, building.WalkSpeed);
 				}
 			}
-			// Like objects, the slowest building overrides the tile's speed; with both, the slower of the two wins
+			// The slowest building overrides the tile's speed
 			if (lowestBuildingWalkSpeed.HasValue) {
-				walkSpeed = lowestWalkSpeedObject == null ? lowestBuildingWalkSpeed.Value : Mathf.Min(walkSpeed, lowestBuildingWalkSpeed.Value);
+				walkSpeed = lowestBuildingWalkSpeed.Value;
 			}
 		}
 
@@ -390,9 +290,6 @@ namespace Snowship.NMap.NTile
 
 			if (plant != null) {
 				plant.obj.GetComponent<SpriteRenderer>().color = sr.color;
-			}
-			foreach (ObjectInstance instance in GetAllObjectInstances()) {
-				instance.SetColour(sr.color);
 			}
 			brightness = colourBrightnessMultiplier;
 		}
@@ -436,10 +333,6 @@ namespace Snowship.NMap.NTile
 
 			if (plant != null) {
 				plant.SetVisible(visible);
-			}
-
-			foreach (ObjectInstance objectInstance in GetAllObjectInstances()) {
-				objectInstance.SetVisible(visible);
 			}
 		}
 	}

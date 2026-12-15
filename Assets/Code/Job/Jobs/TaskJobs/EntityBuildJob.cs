@@ -4,13 +4,12 @@ using System.Linq;
 using Snowship.NEntity;
 using Snowship.NMaterial;
 using Snowship.NMap.NTile;
-using Snowship.NResource;
+using Snowship.NSelection;
 using Snowship.NUtilities;
 using UnityEngine;
 
 namespace Snowship.NJob
 {
-	// Uses the legacy Build icon (FLOW-6)
 	[RegisterJob("EntityBuild", "EntityBuild", "EntityBuild", IconName = "Build")]
 	public class EntityBuildJobDefinition : JobDefinition<EntityBuildJob>
 	{
@@ -35,6 +34,8 @@ namespace Snowship.NJob
 		private readonly MaterialOptions materialOptions;
 		public int Layer => building?.Layer ?? BuildingComponent.ObjectLayer;
 		public string DefaultMaterialId => materialOptions?.DefaultMaterialId;
+		public SelectionType? SelectionType => building is { DragOutline: true } ? NSelection.SelectionType.Outline : null;
+		public Vector2 PreviewOffset => building?.GetCentreOffset(Rotation) ?? Vector2.zero;
 		public int Rotation;
 		// Null uses the entity's default material
 		public string MaterialId { get; private set; }
@@ -120,13 +121,26 @@ namespace Snowship.NJob
 			return true;
 		}
 
+		// The rules every entity has, then the definition's own (its Building data)
 		private bool TileAllowed(Tile tile) {
-			return NSelection.SelectionConditions.WalkableIncludingFences(tile, Layer)
-				&& NSelection.SelectionConditions.Buildable(tile, Layer)
+			bool onWater = building != null && building.PlacementRules.Contains(EPlacementRule.OnWater);
+			return (Layer == BuildingComponent.FloorLayer ? NSelection.SelectionConditions.WalkableForFloor(tile, Layer) : NSelection.SelectionConditions.Walkable(tile, Layer))
+				&& (onWater || NSelection.SelectionConditions.Buildable(tile, Layer))
 				&& NSelection.SelectionConditions.NoPlant(tile, Layer)
-				&& NSelection.SelectionConditions.NoSameLayerObject(tile, Layer)
 				&& NSelection.SelectionConditions.NoSameLayerEntity(tile, Layer)
-				&& NSelection.SelectionConditions.NoSameLayerJobs(tile, Layer);
+				&& NSelection.SelectionConditions.NoSameLayerJobs(tile, Layer)
+				&& (building == null || building.PlacementRules.All(rule => FollowsRule(rule, tile)));
+		}
+
+		private bool FollowsRule(EPlacementRule rule, Tile tile) {
+			return rule switch {
+				EPlacementRule.OnWater => NSelection.SelectionConditions.LiquidWater(tile, Layer),
+				EPlacementRule.NoRoof => NSelection.SelectionConditions.NoRoof(tile, Layer),
+				EPlacementRule.NearSupport => NSelection.SelectionConditions.NearSupport(tile, Layer),
+				EPlacementRule.NoFarm => NSelection.SelectionConditions.NoFarm(tile, Layer),
+				EPlacementRule.NoObjects => NSelection.SelectionConditions.NoObjects(tile, Layer),
+				_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, null)
+			};
 		}
 	}
 
@@ -139,7 +153,6 @@ namespace Snowship.NJob
 		public EntityBuildJob(Tile tile, EntityBuildJobParams args) : base(tile) {
 			JsonEntity = args.JsonEntity;
 			Rotation = args.Rotation;
-			// Same numbering as legacy BuildJob (prefab layer), so NoSameLayerJobs sees both kinds of build job
 			Layer = args.Layer;
 
 			Description = $"Building a {JsonEntity.Name}.";
@@ -177,7 +190,7 @@ namespace Snowship.NJob
 			if (Entity == null) {
 				return;
 			}
-			GameManager.Get<BlueprintBuilder>().RemoveBlueprint(GameManager.Get<EntityRegistry>(), Entity);
+			GameManager.Get<BlueprintBuilder>().RemoveEntity(GameManager.Get<EntityRegistry>(), Entity);
 			Entity = null;
 		}
 	}

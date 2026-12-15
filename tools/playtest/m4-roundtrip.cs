@@ -50,7 +50,7 @@ int count = saved.Entities.Count;
 foreach (var e in new System.Collections.Generic.List<Snowship.NEntity.Entity>(registry.Entities)) {
 	Snowship.NJob.EntityBuildJob job = null;
 	foreach (var j in jobM.Jobs) { var ej = j as Snowship.NJob.EntityBuildJob; if (ej != null && ej.Entity == e) job = ej; }
-	if (job != null) job.Cancel(); else builder.RemoveBlueprint(registry, e);
+	if (job != null) job.Cancel(); else builder.RemoveEntity(registry, e);
 }
 int left = registry.Entities.Count;
 int builtLeft = Snowship.GameManager.Get<Snowship.NEntity.IEntityQuery>().BuiltEntities.Count;

@@ -24,26 +24,17 @@ namespace Snowship.NResource
 		// Fuel
 		public readonly int fuelEnergy;
 
-		// Crafting
-		public readonly Dictionary<ObjectPrefabSubGroup.ObjectSubGroupEnum, List<ObjectPrefab.ObjectEnum>> craftingObjects;
-		public readonly int craftingEnergy;
-		public readonly int craftingTime;
-		public readonly List<ResourceAmount> craftingResources = new(); // Filled in CreateResources() after all resources created
-		public int amountCreated = 1; // Can't be readonly
-
 		// World Amounts TODO Make into `public int WorldTotalAmount { get; private set; }`
 		private int worldTotalAmount;
 		private int colonistsTotalAmount;
 		private int containerTotalAmount;
 		private int unreservedContainerTotalAmount;
-		private int unreservedTradingPostTotalAmount;
 		private int availableAmount;
 
 		public event Action<int> OnWorldTotalAmountChanged;
 		public event Action<int> OnColonistsTotalAmountChanged;
 		public event Action<int> OnContainerTotalAmountChanged;
 		public event Action<int> OnUnreservedContainerTotalAmountChanged;
-		public event Action<int> OnUnreservedTradingPostTotalAmountChanged;
 		public event Action<int> OnAvailableAmountChanged;
 
 		public enum ResourceClassEnum
@@ -62,10 +53,7 @@ namespace Snowship.NResource
 			int weight,
 			int volume,
 			int price,
-			int fuelEnergy,
-			Dictionary<ObjectPrefabSubGroup.ObjectSubGroupEnum, List<ObjectPrefab.ObjectEnum>> craftingObjects,
-			int craftingEnergy,
-			int craftingTime
+			int fuelEnergy
 		) {
 			this.type = type;
 			name = StringUtilities.SplitByCapitals(type.ToString());
@@ -83,11 +71,6 @@ namespace Snowship.NResource
 
 			// Fuel
 			this.fuelEnergy = fuelEnergy;
-
-			// Crafting
-			this.craftingObjects = craftingObjects;
-			this.craftingEnergy = craftingEnergy;
-			this.craftingTime = craftingTime;
 		}
 
 		protected Resource() {
@@ -161,23 +144,6 @@ namespace Snowship.NResource
 			SetUnreservedContainerTotalAmount(GetUnreservedContainerTotalAmount() + amount);
 		}
 
-		public int GetUnreservedTradingPostTotalAmount() {
-			return unreservedTradingPostTotalAmount;
-		}
-
-		public void SetUnreservedTradingPostTotalAmount(int unreservedTradingPostTotalAmount) {
-			if (this.unreservedTradingPostTotalAmount == unreservedTradingPostTotalAmount) {
-				return;
-			}
-
-			this.unreservedTradingPostTotalAmount = unreservedTradingPostTotalAmount;
-			OnUnreservedTradingPostTotalAmountChanged?.Invoke(unreservedTradingPostTotalAmount);
-		}
-
-		public void AddToUnreservedTradingPostTotalAmount(int amount) {
-			SetUnreservedTradingPostTotalAmount(GetUnreservedTradingPostTotalAmount() + amount);
-		}
-
 		public void SetAvailableAmount(int availableAmount) {
 			if (this.availableAmount == availableAmount) {
 				return;
@@ -193,19 +159,6 @@ namespace Snowship.NResource
 
 		public int GetAvailableAmount() {
 			return availableAmount;
-		}
-
-		public bool CanBeCraftedBy(ObjectPrefab prefab) {
-			if (craftingObjects.ContainsKey(prefab.subGroupType)) {
-				if (craftingObjects[prefab.subGroupType] == null) {
-					return true;
-				} else {
-					if (craftingObjects[prefab.subGroupType].Contains(prefab.type)) {
-						return true;
-					}
-				}
-			}
-			return false;
 		}
 
 		public bool IsResourceInClass(ResourceClassEnum resourceClass) {

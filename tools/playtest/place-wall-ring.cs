@@ -26,7 +26,6 @@ foreach (var t in map.tiles) {
 		if (s == null || s.region != joni.Tile.region || !s.walkable) { ok = false; break; }
 		if (x < 0 || x > 4 || y < 0 || y > 4) continue;
 		if (!s.buildable || s.Entities.Count > 0) { ok = false; break; }
-		foreach (var o in s.objectInstances.Values) if (o != null) ok = false;
 		foreach (var c in colonists) if (c.Tile == s) ok = false;
 	}
 	if (ok) { origin = t; bestD = d; }

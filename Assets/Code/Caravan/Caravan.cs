@@ -4,6 +4,7 @@ using System.Linq;
 using Snowship.NColonist;
 using Snowship.NHuman;
 using Snowship.NLife;
+using Snowship.NMap.Models.Structure;
 using Snowship.NMap.NTile;
 using Snowship.NMap;
 using Snowship.NPath;
@@ -130,7 +131,7 @@ namespace Snowship.NCaravan {
 
 			List<ResourceAmount> colonyResourceAmounts = new();
 			if (traders.Count > 0) {
-				colonyResourceAmounts = TradingPost.GetAvailableResourcesInTradingPostsInRegion(traders.Find(t => t != null).Tile.region);
+				colonyResourceAmounts = GetAvailableResourcesInContainers(traders.Find(t => t != null).Tile.region);
 			}
 
 			foreach (ResourceAmount resourceAmount in colonyResourceAmounts) {
@@ -145,6 +146,22 @@ namespace Snowship.NCaravan {
 			tradeResourceAmounts = tradeResourceAmounts.OrderBy(tra => tra.resource.name).ToList();
 
 			return tradeResourceAmounts;
+		}
+
+		// The colony offers everything that isn't reserved in the containers the traders can reach (CAR-1)
+		private static List<ResourceAmount> GetAvailableResourcesInContainers(Region region) {
+			List<ResourceAmount> availableResources = new();
+			foreach (IContainer container in GameManager.Get<IWorldObjectQuery>().GetContainersInRegion(region)) {
+				foreach (ResourceAmount resourceAmount in container.Inventory.resources) {
+					ResourceAmount availableResource = availableResources.Find(ra => ra.Resource == resourceAmount.Resource);
+					if (availableResource != null) {
+						availableResource.Amount += resourceAmount.Amount;
+					} else {
+						availableResources.Add(resourceAmount.Clone());
+					}
+				}
+			}
+			return availableResources;
 		}
 
 		public bool DetermineImportanceForResource(Resource resource) {
@@ -202,18 +219,18 @@ namespace Snowship.NCaravan {
 
 			resourcesToTrade.Clear();
 
-			List<TradingPost> tradingPostsWithReservedResources = new();
+			List<IContainer> containersWithReservedResources = new();
 
 			Trader primaryTrader = traders[0];
 			if (primaryTrader != null) {
-				foreach (TradingPost tradingPost in TradingPost.GetTradingPostsInRegion(primaryTrader.Tile.region).OrderBy(tp => Path.RegionBlockDistance(primaryTrader.Tile.regionBlock, tp.zeroPointTile.regionBlock, true, true, false))) {
-					List<ResourceAmount> resourcesToReserveAtThisTradingPost = new();
+				foreach (IContainer container in GameManager.Get<IWorldObjectQuery>().GetContainersInRegion(primaryTrader.Tile.region).OrderBy(c => Path.RegionBlockDistance(primaryTrader.Tile.regionBlock, c.Tile.regionBlock, true, true, false))) {
+					List<ResourceAmount> resourcesToReserveHere = new();
 					List<ResourceAmount> resourcesToReserveToRemove = new();
 					foreach (ResourceAmount resourceToReserve in resourcesToReserve) {
-						ResourceAmount resourceAmount = tradingPost.Inventory.resources.Find(r => r.Resource == resourceToReserve.Resource);
+						ResourceAmount resourceAmount = container.Inventory.resources.Find(r => r.Resource == resourceToReserve.Resource);
 						if (resourceAmount != null) {
 							int amountToReserve = resourceToReserve.Amount < resourceAmount.Amount ? resourceToReserve.Amount : resourceAmount.Amount;
-							resourcesToReserveAtThisTradingPost.Add(new ResourceAmount(resourceToReserve.Resource, amountToReserve));
+							resourcesToReserveHere.Add(new ResourceAmount(resourceToReserve.Resource, amountToReserve));
 							resourceToReserve.Amount -= amountToReserve;
 							if (resourceToReserve.Amount == 0) {
 								resourcesToReserveToRemove.Add(resourceToReserve);
@@ -221,9 +238,9 @@ namespace Snowship.NCaravan {
 						}
 					}
 
-					if (resourcesToReserveAtThisTradingPost.Count > 0) {
-						tradingPost.Inventory.ReserveResources(resourcesToReserveAtThisTradingPost, primaryTrader);
-						tradingPostsWithReservedResources.Add(tradingPost);
+					if (resourcesToReserveHere.Count > 0) {
+						container.Inventory.ReserveResources(resourcesToReserveHere, primaryTrader);
+						containersWithReservedResources.Add(container);
 					}
 
 					foreach (ResourceAmount resourceToReserveToRemove in resourcesToReserveToRemove) {
@@ -233,8 +250,8 @@ namespace Snowship.NCaravan {
 					resourcesToReserveToRemove.Clear();
 				}
 
-				if (tradingPostsWithReservedResources.Count > 0) {
-					primaryTrader.tradingPosts = tradingPostsWithReservedResources;
+				if (containersWithReservedResources.Count > 0) {
+					primaryTrader.containersToCollectFrom = containersWithReservedResources;
 				}
 			}
 		}

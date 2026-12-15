@@ -17,7 +17,7 @@ namespace Snowship.NEntity
 		// The entity's anchor tile; null while it isn't in the world
 		public Tile Tile => entity != null && entity.TryGet(out WorldLocationComponent worldLocation) ? worldLocation.Tile : null;
 
-		// weight or volume 0 means no limit, like the legacy "Max"
+		// weight or volume 0 means no limit
 		public ContainerComponent(int weight, int volume)
 		{
 			Inventory = new Inventory(this, weight > 0 ? weight : int.MaxValue, volume > 0 ? volume : int.MaxValue);

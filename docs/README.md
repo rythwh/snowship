@@ -13,9 +13,9 @@ import the markdown or generate `.meta` files.
 | [systems/core.md](systems/core.md) | DI registration, states, time, input, camera, settings, utilities |
 | [systems/map.md](systems/map.md) | Map generation, tiles, regions, lighting, bitmasking |
 | [systems/planet-colony.md](systems/planet-colony.md) | Planet and colony creation |
-| [systems/entity.md](systems/entity.md) | The new component-based entity system (WIP) |
+| [systems/entity.md](systems/entity.md) | Everything the player builds: the component-based entity system |
 | [systems/materials.md](systems/materials.md) | The new JSON material model |
-| [systems/resources-objects.md](systems/resources-objects.md) | Legacy resources, objects, plants, inventory |
+| [systems/resources-objects.md](systems/resources-objects.md) | Legacy resources, wild plants, inventory |
 | [systems/life-humans.md](systems/life-humans.md) | Life/Human/Colonist, needs, moods, skills, professions |
 | [systems/jobs.md](systems/jobs.md) | Job registry, lifecycle, assignment, adding a job |
 | [systems/selection.md](systems/selection.md) | Placing jobs on tiles with the mouse |
@@ -23,7 +23,7 @@ import the markdown or generate `.meta` files.
 | [systems/caravans-trade.md](systems/caravans-trade.md) | Caravans, traders, trading posts |
 | [systems/persistence.md](systems/persistence.md) | Save/load framework (skeleton) |
 | [systems/debug-and-tools.md](systems/debug-and-tools.md) | Debug console, editor windows, `tools/` scripts |
-| [plans/](plans/) | You're about to start a multi-step feature. Ordered milestones and open decisions; currently [plans/entity-system.md](plans/entity-system.md), and [plans/trade.md](plans/trade.md) (after entity M4) |
+| [plans/](plans/) | You're about to start a multi-step feature. Ordered milestones and open decisions; currently [plans/entity-system.md](plans/entity-system.md), and [plans/trade.md](plans/trade.md) (not started) |
 | [devlog/](devlog/) | What changed, when and why: one dated entry per work session |
 
 ## "Where do I look for…?"
@@ -43,15 +43,16 @@ import the markdown or generate `.meta` files.
 | Who gets which job | `Assets/Code/Job/JobManager.cs` (`AssignJobs`) |
 | What a job does when finished | `Assets/Code/Job/Jobs/**/<Name>Job.cs` (`OnJobFinished`) |
 | Build menu contents | `Assets/Code/UI/Simulation/MVPE/UIActionsPanel/UIActionsPanelPresenter.cs` |
-| Legacy buildable objects (walls, beds…) | `Assets/Resources/Data/objects.txt`, `Assets/Code/Resource/Models/Objects/` |
-| New entity definitions | `Assets/StreamingAssets/BaseGame/Data/entities.json`, *Snowship → Entities JSON Editor* |
+| Buildable objects (walls, beds, farms…) | `Assets/StreamingAssets/BaseGame/Data/entities.json`, *Snowship → Entities JSON Editor* |
 | Materials | `Assets/StreamingAssets/BaseGame/Data/materials.json`, *Snowship → Materials JSON Editor* |
 | Resource totals / inventories | `Assets/Code/Resource/ResourceManager.cs`, `Assets/Code/Resource/Systems/Inventory.cs` |
-| Crafting | `Assets/Code/Resource/Models/Objects/ObjectInstanceTypes/CraftingObject.cs`, `Assets/Code/Job/Jobs/TaskJobs/CreateResourceJob.cs` |
-| Farming | `Assets/Code/Resource/Models/Objects/ObjectInstanceTypes/Farm.cs`, `Assets/Code/Job/Jobs/Farm/` |
+| Where something can be built | `placement` in `entities.json`, `EntityBuildJobParams` in `Assets/Code/Job/Jobs/TaskJobs/EntityBuildJob.cs` |
+| Deconstructing | `Assets/Code/Job/Jobs/TaskJobs/RemoveJob.cs`, `Assets/Code/Job/Jobs/TaskJobs/RemoveRoofJob.cs` |
+| Crafting | `Assets/Code/Entity/Crafting/`, recipes in `materials.json` |
+| Farming | `Assets/Code/Entity/EntityFarmService.cs`, `Assets/Code/Job/Jobs/Farm/` |
 | Human info panel | `Assets/Code/UI/Simulation/MVPE/UIHumanInfoPanel/` |
 | Debug commands | `Assets/Code/Debug/DebugManager.cs` |
-| Debug toggles (Quick Start, entity build) | `Assets/Editor/DebugSettingsWindow.cs` |
+| Debug toggles (Quick Start) | `Assets/Editor/DebugSettingsWindow.cs` |
 
 ## How to maintain this knowledge base
 1. **Code and docs change together.** When you change a system, update its `systems/*.md` in the same change: key files, flow, "how to add", gotchas.

@@ -52,17 +52,14 @@ namespace Snowship.NMap
 
 		private int BitSum(
 			HashSet<TileType.TypeEnum> compareTileTypes,
-			HashSet<ObjectPrefab.ObjectEnum> compareObjectTypes,
 			List<Tile> tilesToSum,
 			bool includeMapEdge
 		)
 		{
-			compareObjectTypes ??= new HashSet<ObjectPrefab.ObjectEnum>();
-
 			int sum = 0;
 			for (int i = 0; i < tilesToSum.Count; i++) {
 				if (tilesToSum[i] != null) {
-					if (!compareTileTypes.Contains(tilesToSum[i].tileType.type) && compareObjectTypes.Intersect(tilesToSum[i].objectInstances.Values.Select(obj => obj.prefab.type)).ToList().Count <= 0) {
+					if (!compareTileTypes.Contains(tilesToSum[i].tileType.type)) {
 						continue;
 					}
 					bool ignoreTile = false;
@@ -70,7 +67,7 @@ namespace Snowship.NMap
 						List<Tile> surroundingHorizontalTiles = new List<Tile> { tilesToSum[diagonalCheckMap[i][0]], tilesToSum[diagonalCheckMap[i][1]] };
 						List<Tile> similarTiles = surroundingHorizontalTiles
 							.Where(tile => tile != null)
-							.Where(tile => compareTileTypes.Contains(tile.tileType.type) || compareObjectTypes.Intersect(tile.objectInstances.Values.Select(obj => obj.prefab.type)).ToList().Count > 0)
+							.Where(tile => compareTileTypes.Contains(tile.tileType.type))
 							.ToList();
 						if (similarTiles.Count < 2) {
 							ignoreTile = true;
@@ -98,23 +95,23 @@ namespace Snowship.NMap
 			int sum = 0;
 			List<Tile> surroundingTilesToUse = includeDiagonalSurroundingTiles ? tile.SurroundingTiles[EGridConnectivity.EightWay] : tile.SurroundingTiles[EGridConnectivity.FourWay];
 			if (customBitSumInputs) {
-				sum = BitSum(customCompareTileTypes, null, surroundingTilesToUse, includeMapEdge);
+				sum = BitSum(customCompareTileTypes, surroundingTilesToUse, includeMapEdge);
 			} else {
 				if (River.DoAnyRiversContainTile(tile, rivers)) {
-					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Water).tileTypes.Select(tt => tt.type).ToHashSet(), null, surroundingTilesToUse, false);
+					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Water).tileTypes.Select(tt => tt.type).ToHashSet(), surroundingTilesToUse, false);
 				} else if (tile.tileType.groupType == TileTypeGroup.TypeEnum.Water) {
-					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Water).tileTypes.Select(tt => tt.type).ToHashSet(), null, surroundingTilesToUse, includeMapEdge);
+					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Water).tileTypes.Select(tt => tt.type).ToHashSet(), surroundingTilesToUse, includeMapEdge);
 				} else if (tile.tileType.groupType == TileTypeGroup.TypeEnum.Stone) {
-					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Stone).tileTypes.Select(tt => tt.type).ToHashSet(), null, surroundingTilesToUse, includeMapEdge);
+					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Stone).tileTypes.Select(tt => tt.type).ToHashSet(), surroundingTilesToUse, includeMapEdge);
 					// Not-fully-working implementation of walls and stone connecting
 					//sum += GameManager.Get<ResourceManager>().BitSumObjects(
 					//	GameManager.Get<ResourceManager>().GetObjectPrefabSubGroupByEnum(ResourceManager.ObjectSubGroupEnum.Walls).prefabs.Select(prefab => prefab.type).ToList(),
 					//	surroundingTilesToUse
 					//);
 				} else if (tile.tileType.groupType == TileTypeGroup.TypeEnum.Hole) {
-					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Hole).tileTypes.Select(tt => tt.type).ToHashSet(), null, surroundingTilesToUse, false);
+					sum = BitSum(TileTypeGroup.GetTileTypeGroupByEnum(TileTypeGroup.TypeEnum.Hole).tileTypes.Select(tt => tt.type).ToHashSet(), surroundingTilesToUse, false);
 				} else {
-					sum = BitSum(new HashSet<TileType.TypeEnum> { tile.tileType.type }, null, surroundingTilesToUse, includeMapEdge);
+					sum = BitSum(new HashSet<TileType.TypeEnum> { tile.tileType.type }, surroundingTilesToUse, includeMapEdge);
 				}
 			}
 			if (sum < 16 || bitmaskMap[sum] != 46) {

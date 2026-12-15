@@ -32,7 +32,7 @@ Each screen is described by three classes in the folder `Assets/Code/UI/<Area>/M
 
 The **actions panel** (`Simulation/MVPE/UIActionsPanel/`) builds a button tree:
 - The top-level buttons come from the `UIActionsButtonsDataSO` ScriptableObject: Build, Terraform, Farm, Remove.
-- Children come from `ObjectPrefabGroup`s (legacy build), from `JsonEntity` categories (entity build flag), or from `JobRegistry` groups. With the entity flag on, Farm lists the `Farm`-category entities (Wheat Farm, Cotton Farm, Potato Farm) instead of the legacy farm jobs.
+- Children come from `JsonEntity` categories (Build, and the `Farm` category under Farm) or from `JobRegistry` groups (Terraform, Remove).
 
 Leftover folders:
 - `Assets/Code/UI/Old/` is `#if OLD_CODE` and excluded from compilation.

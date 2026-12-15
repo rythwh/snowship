@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace Snowship.NResource
 {
-	// The legacy LightSource algorithm, shared by legacy lights and entity lights
 	public static class LightCasting
 	{
 		// Lights every tile within radius that has a clear line to the origin. litTiles is cleared first and then holds

@@ -2,7 +2,6 @@
 using System.Linq;
 using Snowship.NMap.NTile;
 using Snowship.NColonist;
-using Snowship.NPath;
 using Snowship.NResource;
 using Snowship.NUtilities;
 
@@ -28,36 +27,6 @@ namespace Snowship.NJob
 			base.OnJobTaken();
 
 			foodNeed = Worker.Needs.Get(ENeed.Food);
-		}
-
-		protected override void OnJobStarted() {
-			base.OnJobStarted();
-
-			// Find a chair (ideally next to a table) for the colonist to sit at to eat
-			List<ObjectInstance> chairs = new();
-			foreach (ObjectPrefab chairPrefab in ObjectPrefabSubGroup.GetObjectPrefabSubGroupByEnum(ObjectPrefabSubGroup.ObjectSubGroupEnum.Chairs).Children) {
-				List<ObjectInstance> chairsFromPrefab = ObjectInstance.GetObjectInstancesByPrefab(chairPrefab);
-				if (chairsFromPrefab != null) {
-					chairs.AddRange(chairsFromPrefab);
-				}
-			}
-
-			ObjectInstance chair = chairs
-				.Where(chair => chair.tile.region == Worker.Tile.region)
-				.OrderBy(chair => Path.RegionBlockDistance(Worker.Tile.regionBlock, chair.tile.regionBlock, true, true, false))
-				.ThenByDescending(
-					chair => chair.tile.SurroundingTiles[EGridConnectivity.EightWay].Find(
-						surroundingTile => {
-							ObjectInstance tableNextToChair = surroundingTile.GetObjectInstanceAtLayer(2);
-							return tableNextToChair?.prefab.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.Tables;
-						}
-					) != null
-				)
-				.FirstOrDefault();
-		}
-
-		protected override void OnJobInProgress() {
-			base.OnJobInProgress();
 		}
 
 		protected override void OnJobFinished() {
@@ -98,21 +67,12 @@ namespace Snowship.NJob
 				foodNeed.SetValue(0);
 			}
 
-			ObjectInstance objectOnTile = Worker.Tile.GetObjectInstanceAtLayer(2);
-			if (objectOnTile != null && objectOnTile.prefab.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.Chairs) {
-				if (objectOnTile.tile.SurroundingTiles[EGridConnectivity.EightWay].Find(
-					tile => {
-						ObjectInstance tableNextToChair = tile.GetObjectInstanceAtLayer(2);
-						if (tableNextToChair != null) {
-							return tableNextToChair.prefab.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.Tables;
-						}
-						return false;
-					}
-				) == null) {
-					Worker.Moods.AddMoodModifier(MoodModifierEnum.AteWithoutATable);
-				}
-			} else {
+			// They eat where they stand; nothing sends them to a chair (LIFE-12)
+			IWorldObjectQuery worldObjectQuery = GameManager.Get<IWorldObjectQuery>();
+			if (!worldObjectQuery.HasObjectOfSubCategory(Worker.Tile, "Chairs")) {
 				Worker.Moods.AddMoodModifier(MoodModifierEnum.AteOnTheFloor);
+			} else if (!Worker.Tile.SurroundingTiles[EGridConnectivity.EightWay].Any(tile => worldObjectQuery.HasObjectOfSubCategory(tile, "Tables"))) {
+				Worker.Moods.AddMoodModifier(MoodModifierEnum.AteWithoutATable);
 			}
 		}
 	}

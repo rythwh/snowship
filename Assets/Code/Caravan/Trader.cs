@@ -13,7 +13,8 @@ namespace Snowship.NCaravan {
 
 		public Tile leaveTile;
 
-		public List<TradingPost> tradingPosts;
+		// Where the colony's side of a confirmed trade is reserved, nearest first
+		public List<IContainer> containersToCollectFrom;
 
 		public override string Title { get; } = "Trader";
 		public override ILocation OriginLocation => caravan.location;
@@ -25,14 +26,17 @@ namespace Snowship.NCaravan {
 		public override void Update() {
 			base.Update();
 
-			if (tradingPosts is { Count: > 0 }) {
-				TradingPost tradingPost = tradingPosts[0];
+			// One may have been removed before the trader got there
+			containersToCollectFrom?.RemoveAll(c => c.Tile == null);
+
+			if (containersToCollectFrom is { Count: > 0 }) {
+				IContainer container = containersToCollectFrom[0];
 				if (!IsMoving) {
-					MoveToTile(tradingPost.zeroPointTile, false);
+					MoveToTile(container.Tile, false);
 				}
 
-				if (Tile == tradingPost.zeroPointTile) {
-					foreach (ReservedResources rr in tradingPost.Inventory.TakeReservedResourcesWithoutTransfer(this)) {
+				if (Tile == container.Tile) {
+					foreach (ReservedResources rr in container.Inventory.TakeReservedResourcesWithoutTransfer(this)) {
 						foreach (ResourceAmount ra in rr.resources) {
 							caravan.Inventory.ChangeResourceAmount(ra.Resource, ra.Amount, false);
 
@@ -43,20 +47,20 @@ namespace Snowship.NCaravan {
 						}
 					}
 
-					tradingPosts.RemoveAt(0);
+					containersToCollectFrom.RemoveAt(0);
 				}
 
-				if (tradingPosts.Count <= 0) {
+				if (containersToCollectFrom.Count <= 0) {
 					List<ResourceAmount> transferResources = caravan.confirmedResourcesToTrade
 						.Where(ctra => ctra.tradeAmount > 0)
 						.Select(ctra => {
-								tradingPost.Inventory.ChangeResourceAmount(ctra.resource, ctra.tradeAmount, false);
+								container.Inventory.ChangeResourceAmount(ctra.resource, ctra.tradeAmount, false);
 								ctra.amountRemaining = 0;
 								return new ResourceAmount(ctra.resource, ctra.tradeAmount);
 							}
 						)
 						.ToList();
-					CollectResourcesJob job = new(tradingPost, transferResources, null);
+					CollectResourcesJob job = new(container, transferResources, null);
 
 					caravan.confirmedResourcesToTrade.Clear();
 					GameManager.Get<JobManager>().AddJob(job);

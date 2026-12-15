@@ -156,7 +156,7 @@ namespace Snowship.Tests
 		[Test]
 		public void FarmsGrowTheirLegacyCrops()
 		{
-			// Legacy objects.txt: Wheat:2-6,Straw:4-6 / Potato:2-3 / Cotton:4-8, and the days to grow
+			// The harvests and days to grow of the farms before entities
 			AssertFarm("wheat_farm", 4, ("Wheat", 2, 6), ("Straw", 4, 6));
 			AssertFarm("potato_farm", 2, ("Potato", 2, 3));
 			AssertFarm("cotton_farm", 4, ("Cotton", 4, 8));
@@ -172,6 +172,61 @@ namespace Snowship.Tests
 			RenderingComponent rendering = farm.Get<RenderingComponent>();
 			Assert.That(rendering.Mode, Is.EqualTo(ESpriteMode.Growth), id);
 			Assert.That(EntitySpriteLoader.LoadSheet(rendering.GetSpritePath(null)).Count, Is.GreaterThan(1), $"{id}: growth stages");
+		}
+
+		// Building rules that used to be objects.txt selection modifiers (ENT-17)
+		[Test]
+		public void PlacementRulesMatchTheOldBuildMenu()
+		{
+			Dictionary<string, EPlacementRule[]> expected = new() {
+				["wooden_dock"] = new[] { EPlacementRule.OnWater, EPlacementRule.NoFarm },
+				["wooden_floor"] = new[] { EPlacementRule.NoFarm },
+				["brick_floor"] = new[] { EPlacementRule.NoFarm },
+				["roof"] = new[] { EPlacementRule.NoRoof, EPlacementRule.NearSupport },
+				["wheat_farm"] = new[] { EPlacementRule.NoObjects, EPlacementRule.NoRoof },
+				["potato_farm"] = new[] { EPlacementRule.NoObjects, EPlacementRule.NoRoof },
+				["cotton_farm"] = new[] { EPlacementRule.NoObjects, EPlacementRule.NoRoof }
+			};
+			foreach (JsonEntity definition in definitions.AllEntities.Where(definition => !definition.IsAbstract)) {
+				BuildingComponent building = loader.BuildFromDef(definition).Get<BuildingComponent>();
+				Assert.That(building.PlacementRules, Is.EquivalentTo(expected.GetValueOrDefault(definition.Id, Array.Empty<EPlacementRule>())), definition.Id);
+				Assert.That(building.DragOutline, Is.EqualTo(definition.Id is "wall" or "fence"), definition.Id);
+				Assert.That(building.FloorUnder, Is.EqualTo(definition.Id == "fence"), definition.Id);
+			}
+		}
+
+		// The 2x1 gin is drawn centred on its two tiles, whichever way it is turned
+		[Test]
+		public void SpritesAreCentredOnTheFootprint()
+		{
+			Entity gin = loader.BuildFromDef(definitions.Get("gin"));
+			BuildingComponent building = gin.Get<BuildingComponent>();
+			for (int rotation = 0; rotation < 4; rotation++) {
+				List<Vector2Int> footprint = building.GetFootprint(rotation).ToList();
+				Assert.That(footprint.Count, Is.EqualTo(2));
+				Vector2 centre = new(footprint.Average(p => (float)p.x), footprint.Average(p => (float)p.y));
+				Assert.That(building.GetCentreOffset(rotation), Is.EqualTo(centre), $"rotation {rotation}");
+			}
+			List<Sprite> sheet = EntitySpriteLoader.LoadSheet(gin.Get<RenderingComponent>().GetSpritePath(null)).ToList();
+			Assert.That(sheet.Select(s => s.rect.width > s.rect.height), Is.EqualTo(new[] { true, false, true, false }));
+			Assert.That(loader.BuildFromDef(definitions.Get("wall")).Get<BuildingComponent>().GetCentreOffset(0), Is.EqualTo(Vector2.zero));
+		}
+
+		// EatJob asks for these sub-categories by name
+		[Test]
+		public void ChairsAndTablesHaveTheirSubCategories()
+		{
+			Assert.That(definitions.Get("wooden_chair").SubCategory, Is.EqualTo("Chairs"));
+			Assert.That(definitions.Get("wooden_table").SubCategory, Is.EqualTo("Tables"));
+		}
+
+		[Test]
+		public void PlantingSeedsAndCropsAreResources()
+		{
+			foreach (Planting planting in Planting.All) {
+				Assert.That(resources.GetResourceByEnum(planting.Seed), Is.Not.Null, planting.Name);
+				Assert.That(planting.Plants, Is.Not.Empty, planting.Name);
+			}
 		}
 
 		[Test]

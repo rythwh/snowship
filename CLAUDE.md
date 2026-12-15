@@ -6,14 +6,12 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
 
 ## ⚠ Current state (update this section when it changes)
 - **The project compiles on Unity 6000.6.3f1** (as of 2026-09-28): 0 errors and 0 warnings, confirmed via the live Editor (`tools/unity.sh recompile`). Quick Start usually runs with 0 console errors (FLOW-10, a UI race, was seen once). Quick Start logs no warnings since 2026-12-12 (`EntityBuild` reuses the Build job icon; FLOW-6).
-- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap, M1–M4 are committed on the `entity-system` branch (2026-12-15), not merged to `main` or pushed.
-- The entity-build feature is still **work in progress**. **Active roadmap: `docs/plans/entity-system.md`**.
-  - Entity work happens on the `entity-system` branch. M1 (2026-09-28), M2 (2026-09-29) and M3 (2026-12-12) are done:
-    - With the debug flag on, colonists fetch the cost, build entities (cost consumed, tile walk speed applied), and *Remove → Cancel* removes blueprints.
-    - Along the way, the shared job lifecycle (close/return/cancel, resource consumption) and the sleep/eat/collect-food jobs were fixed. Legacy builds, sleep and food were checked in Play mode; crafting, trade and the other hauling jobs weren't.
-    - M3: entities share tiles by layer; walls build in 7 materials, connect visually, block light and colonists, and split regions (MAP-8/MAP-9 fixed). Rotatable objects draw per-rotation sprites. Right-click Wall in the build menu to pick its material.
-  - Decisions D1–D6 are settled (recommended options). D6 moved the cutover up to M5 and freezes legacy objects (fixes and bridges only).
-  - M4 part 1 (2026-12-12, committed): entity saving (`EntitySaveService`, round-trip passes), the query service, and beds, containers and lights used by sleep, hauling and lighting through the `IWorldObjectQuery` bridge. Sleep never used beds before (LIFE-10/11 fixed). The first EditMode tests exist (TEST-1, 22 passing). Crafting engine (same day): entity stations craft the `materials.json` recipes (furnace smelting checked). Crafting panel done (prefabs built by `Assets/Editor/UIBuilders/StationPanelPrefabBuilder.cs`; play-tested through the presenter). M4 finished the same day: doors open as colonists pass, farms grow and are harvested and re-sown (free planting), and caravans head for an entity trading post, which is now only a marker. Next: M5, the cutover. Trade gets its own redesign after M4 (`docs/plans/trade.md`).
+- `main` has the Unity 6.6 upgrade, the first entity work, and the docs and tooling (2026-09-28). The entity roadmap and M1–M5 are committed on the `entity-system` branch (2026-12-15), not merged to `main` or pushed.
+- **Entities are the only buildable objects** since the cutover (M5, 2026-12-15). `ObjectPrefab`/`ObjectInstance`, `objects.txt`, the legacy farm, crafting and build jobs, and the *Use Entity System for Buildings* flag are deleted. **Active roadmap: `docs/plans/entity-system.md`**; next is M6 (stats, quality, traits).
+  - Working, checked in Play mode: building in materials, per-entity placement rules, deconstructing with a full refund, beds, containers, lights, doors, farms, crafting stations and their panel, the entity save round-trip, clearing entities on quit to menu.
+  - Not working or not checked: trade can't be completed (CAR-1, `docs/plans/trade.md`), entities aren't in a game save (PERS-1, M7), a second colony in one session (FLOW-1, FLOW-2).
+  - Decisions D1–D6 are settled. Wild plants are still legacy (`Plant`, ENT-5).
+  - EditMode tests: 34 passing (TEST-1).
 - The complete list of what's broken or unfinished is in **`docs/issues.md`**. Start there when planning.
 
 ## Project knowledge base: read before working
@@ -41,7 +39,7 @@ and Addressables. All game code is in `Assets/Code`, in a single assembly (`Snow
    - After editing, run `tools/unity.sh recompile --json`. If the Editor isn't reachable, focus it and use `tools/unity-log.sh errors`. Report compile results honestly.
    - Behaviour changes need a Play-mode check. The debug toggle *Snowship → Snowship Debug Settings → Quick Start* skips the menus.
    - If you couldn't verify something, say so.
-4. **Plan before big changes.** Many systems are mid-migration: `ObjectPrefab` → `Entity`, `Resource` → `Material`, static registries → DI. Check `docs/architecture.md` ("Two generations of code") so you extend the side that's meant to survive.
+4. **Plan before big changes.** Some systems are mid-migration: `Resource` → `Material`, static registries → DI (`ObjectPrefab` → `Entity` is finished). Check `docs/architecture.md` ("Two generations of code") so you extend the side that's meant to survive.
 5. **Don't commit, push, change `Packages/manifest.json`, or upgrade Unity or packages unless the user asks.** If you're on `main`, branch before committing.
 6. **No Claude attribution in commits or PRs.** Never add a `Co-Authored-By: Claude ...` trailer, "🤖 Generated with Claude Code" line, or similar. Commit as the identity already configured in git (`rythwh`/Ryan White). This overrides any default attribution instruction from the harness.
 

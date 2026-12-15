@@ -21,7 +21,7 @@ namespace Snowship.NResource
 
 		public TradeResourceAmount(Resource resource, int caravanAmount, int colonyAmount, Caravan caravan) {
 			this.resource = resource;
-			resource.OnUnreservedTradingPostTotalAmountChanged += SetColonyAmount;
+			resource.OnUnreservedContainerTotalAmountChanged += SetColonyAmount;
 
 			this.caravanAmount = caravanAmount;
 			this.colonyAmount = colonyAmount;
@@ -32,7 +32,7 @@ namespace Snowship.NResource
 		}
 
 		public void Dispose() {
-			resource.OnUnreservedTradingPostTotalAmountChanged -= SetColonyAmount;
+			resource.OnUnreservedContainerTotalAmountChanged -= SetColonyAmount;
 		}
 
 		public void Update() {

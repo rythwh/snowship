@@ -211,6 +211,9 @@ namespace Snowship.NSelection
 
 		private void CreateJobAtTile(Tile tile) {
 			// Checked again because a job created earlier in the same drag (e.g. a 2-tile footprint) may now overlap
+			if (!(selectedJobDefinition.SelectionConditions?.All(condition => condition(tile, selectedJobDefinition.Layer)) ?? true)) {
+				return;
+			}
 			if (!(selectedJobParams?.SelectionConditions?.All(condition => condition(tile, selectedJobDefinition.Layer)) ?? true)) {
 				return;
 			}
@@ -236,7 +239,7 @@ namespace Snowship.NSelection
 				Debug.LogException(e);
 				job?.Close();
 				if (entity != null) {
-					blueprintBuilder.RemoveBlueprint(entityRegistry, entity);
+					blueprintBuilder.RemoveEntity(entityRegistry, entity);
 				}
 				return;
 			}
@@ -286,7 +289,7 @@ namespace Snowship.NSelection
 				}
 			}
 
-			selectedJobPreviewObject.transform.position = basePosition;
+			selectedJobPreviewObject.transform.position = basePosition + (Vector3)(selectedJobParams?.PreviewOffset ?? Vector2.zero);
 			selectedJobPreviewObject.sortingOrder = selectedJobDefinition.Layer + overTile.sr.sortingOrder + (int)SortingOrder.Selection;
 		}
 
@@ -323,11 +326,12 @@ namespace Snowship.NSelection
 			);
 
 			HashSet<Tile> selection = new();
+			SelectionType selectionType = jobParams?.SelectionType ?? jobDefinition.SelectionType;
 
 			for (int y = smallerPosition.y; y <= largerPosition.y; y++) {
 				for (int x = smallerPosition.x; x <= largerPosition.x; x++) {
 					bool positionMatchesSelectionType = false;
-					switch (jobDefinition.SelectionType) {
+					switch (selectionType) {
 						case SelectionType.Full:
 							positionMatchesSelectionType = true;
 							break;
@@ -342,7 +346,7 @@ namespace Snowship.NSelection
 							}
 							break;
 						default:
-							throw new ArgumentOutOfRangeException(nameof(jobDefinition.SelectionType), jobDefinition.SelectionType, null);
+							throw new ArgumentOutOfRangeException(nameof(selectionType), selectionType, null);
 					}
 
 					if (!positionMatchesSelectionType) {

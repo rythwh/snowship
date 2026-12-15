@@ -1,29 +1,16 @@
-﻿using Snowship.NMap.NTile;
+﻿using System.Linq;
+using Snowship.NEntity;
+using Snowship.NMap.NTile;
 using Snowship.NJob;
-using Snowship.NResource;
+using UnityEngine;
 
 namespace Snowship.NSelection
 {
-	public enum ESelectionCondition
-	{
-		Walkable, NotWalkable, WalkableIncludingFences,
-		Buildable, NotBuildable,
-		Stone, NotStone,
-		WaterOrIce, NeitherWaterNorIce,
-		LiquidWater, NotLiquidWater, CoastalWater,
-		NeitherStoneNorWater,
-		Plant, NoPlant,
-		Farm, NoFarm,
-		Roof, NoRoof,
-		Objects, NoObjects,
-		Hole, NoHole, DugPreviously, NotDugPreviously, Fillable,
-		NoSameLayerJobs,
-		SameLayerObject, NoSameLayerObject,
-		NoObjectWithTileAsNonPrimaryTile
-	}
-
 	public static class SelectionConditions
 	{
+		// How far a roof reaches from what holds it up, in tiles (diagonals count as one)
+		public const int SupportDistance = 5;
+
 		public static bool Walkable(Tile tile, int _) {
 			return tile.walkable;
 		}
@@ -32,8 +19,12 @@ namespace Snowship.NSelection
 			return !Walkable(tile, _);
 		}
 
-		public static bool WalkableIncludingFences(Tile tile, int _) { // TODO Should `int layer` replace the `layer: 2` in the GetObjectInstanceAtLayer call?
-			return tile.GetObjectInstanceAtLayer(2)?.prefab.subGroupType == ObjectPrefabSubGroup.ObjectSubGroupEnum.Fences || tile.walkable;
+		// Walkable, or blocked only by something that can have a floor under it (a fence)
+		public static bool WalkableForFloor(Tile tile, int _) {
+			return tile.walkable
+				|| (tile.tileType.walkable
+					&& tile.GetBuiltEntityAtLayer(BuildingComponent.ObjectLayer) is { } entity
+					&& entity.Get<BuildingComponent>().FloorUnder);
 		}
 
 		public static bool Buildable(Tile tile, int _) {
@@ -80,8 +71,9 @@ namespace Snowship.NSelection
 			return !Plant(tile, _);
 		}
 
+		// Farm fields, planned ones included
 		public static bool Farm(Tile tile, int _) {
-			return tile.farm != null;
+			return tile.GetEntityAtLayer(BuildingComponent.ObjectLayer)?.TryGet(out PlantComponent _) ?? false;
 		}
 
 		public static bool NoFarm(Tile tile, int _) {
@@ -96,8 +88,10 @@ namespace Snowship.NSelection
 			return !Roof(tile, _);
 		}
 
+		// Anything built or planned on the tile, apart from a roof
 		public static bool Objects(Tile tile, int _) {
-			return tile.GetAllObjectInstances().Count > 0;
+			return tile.GetEntityAtLayer(BuildingComponent.FloorLayer) != null
+				|| tile.GetEntityAtLayer(BuildingComponent.ObjectLayer) != null;
 		}
 
 		public static bool NoObjects(Tile tile, int _) {
@@ -132,14 +126,6 @@ namespace Snowship.NSelection
 			return GameManager.Get<JobManager>().JobAtLayerExistsAtTile(tile, layer) == null; // TODO multiTilePositions need to be accounted for?
 		}
 
-		public static bool SameLayerObject(Tile tile, int layer) {
-			return tile.GetObjectInstanceAtLayer(layer) != null;
-		}
-
-		public static bool NoSameLayerObject(Tile tile, int layer) {
-			return !SameLayerObject(tile, layer);
-		}
-
 		// Built entities and blueprints both count
 		public static bool NoSameLayerEntity(Tile tile, int layer) {
 			return tile.GetEntityAtLayer(layer) == null;
@@ -149,8 +135,35 @@ namespace Snowship.NSelection
 			return GameManager.Get<JobManager>().JobsAtTile(tile) is { Count: > 0 };
 		}
 
-		public static bool NoObjectWithTileAsNonPrimaryTile(Tile tile, int layer) {
-			return tile.GetObjectInstanceAtLayer(layer)?.tile == tile;
+		// Something Remove can take down. Roofs have their own tool (RemoveRoofJob).
+		public static bool RemovableEntity(Tile tile, int _) {
+			return RemoveJob.GetTarget(tile) != null;
+		}
+
+		// No remove job on any tile of the entity that Remove would take down here (an entity can cover several tiles)
+		public static bool NotBeingRemoved(Tile tile, int _) {
+			Entity target = RemoveJob.GetTarget(tile);
+			if (target == null || !target.TryGet(out OccupiedTilesComponent occupiedTiles)) {
+				return true;
+			}
+			JobManager jobM = GameManager.Get<JobManager>();
+			return occupiedTiles.Tiles.All(t => jobM.JobOfTypeExistsAtTile<RemoveJob>(t) == null);
+		}
+
+		// Rock or a wall close enough to hold a roof up
+		public static bool NearSupport(Tile tile, int _) {
+			int mapSize = tile.map.MapData.mapSize;
+			Vector2Int position = tile.PositionGrid;
+			// GetTileFromPosition clamps to the map, so stay inside it
+			for (int y = Mathf.Max(0, position.y - SupportDistance); y <= Mathf.Min(mapSize - 1, position.y + SupportDistance); y++) {
+				for (int x = Mathf.Max(0, position.x - SupportDistance); x <= Mathf.Min(mapSize - 1, position.x + SupportDistance); x++) {
+					Tile support = tile.map.GetTileFromPosition(x, y);
+					if (!support.walkable && support.blocksLight) {
+						return true;
+					}
+				}
+			}
+			return false;
 		}
 	}
 }

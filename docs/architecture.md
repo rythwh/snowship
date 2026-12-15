@@ -95,7 +95,7 @@ Many systems gate their `Tick` on `stateQuery.State == EState.Simulation`. Known
 | Planet, Colony | `NPlanet`, `NColony` | [systems/planet-colony.md](systems/planet-colony.md) |
 | Entity (new component-based objects) | `NEntity` | [systems/entity.md](systems/entity.md) |
 | Materials (new JSON resource model) | `NMaterial` | [systems/materials.md](systems/materials.md) |
-| Resource (legacy resources, objects, plants, inventory) | `NResource` | [systems/resources-objects.md](systems/resources-objects.md) |
+| Resource (legacy resources, plants, inventory) | `NResource` | [systems/resources-objects.md](systems/resources-objects.md) |
 | Life, Human, Colonist (needs, moods, skills, professions) | `NLife`, `NHuman`, `NColonist`, `NProfession` | [systems/life-humans.md](systems/life-humans.md) |
 | Job | `NJob` | [systems/jobs.md](systems/jobs.md) |
 | Selection | `NSelection` | [systems/selection.md](systems/selection.md) |
@@ -112,14 +112,15 @@ The codebase is mid-migration, and knowing which side a file is on matters:
 
 - **Legacy (2018–2021 era), still load-bearing:**
   - static registries plus text data under `Assets/Resources/Data/*.txt`
-  - `Resource`/`ObjectPrefab`/`ObjectInstance`, `TileType`, `Biome`, prefab classes for needs, moods, skills and professions
+  - `Resource`, `Plant`, `TileType`, `Biome`, prefab classes for needs, moods, skills and professions
 - **Newer (2024–2026):**
   - VContainer managers and providers
   - the MVP UI framework
   - the attribute-registered job system
-  - the component-based `Entity` + JSON `Material` pipeline (not yet connected to gameplay)
+  - the component-based `Entity` system: every buildable object since 2026-12-15 (it replaced `ObjectPrefab`/`ObjectInstance`, which are gone)
+  - JSON `Material`s: what entities are made of, and the crafting recipes
   - the `ISaveable` persistence framework (skeleton)
 - **Dead code:** files wrapped in `#if OLD_CODE` (`Assets/Code/UI/Old/*`, `Assets/Code/Job/Old_Unused/*`) are excluded from compilation and kept for reference only.
 
-The intended direction is to replace `ObjectPrefab`/`ObjectInstance` with `Entity` and `Resource` with
-`Material`. A feature flag controls which system the build menu uses: *Debug Settings → "Use Entity System for Buildings"*, read in `UIActionsPanelPresenter.CreateBuildButtons`.
+The next replacement is `Resource` with `Material` (MAT-2). Until then `EntityCostBridge` and
+`MaterialResourceBridge` hold every conversion between the two.

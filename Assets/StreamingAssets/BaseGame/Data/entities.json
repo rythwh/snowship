@@ -61,7 +61,7 @@
     "description": "A simple fence to mark boundaries.",
     "category": "Buildings",
     "sub_category": "Fences",
-    "is_abstract": true,
+    "is_abstract": false,
     "components": [
       {
         "type": "MaterialOptions",
@@ -107,7 +107,9 @@
           "layer": 2,
           "blocks_light": false,
           "walkable": false,
-          "walk_speed": 1
+          "walk_speed": 1,
+          "floor_under": true,
+          "drag_outline": true
         }
       },
       {
@@ -160,7 +162,10 @@
           "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 1
+          "walk_speed": 1,
+          "placement": [
+            "NoFarm"
+          ]
         }
       },
       {
@@ -210,7 +215,10 @@
           "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 1
+          "walk_speed": 1,
+          "placement": [
+            "NoFarm"
+          ]
         }
       },
       {
@@ -260,7 +268,11 @@
           "layer": 1,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.9
+          "walk_speed": 0.9,
+          "placement": [
+            "OnWater",
+            "NoFarm"
+          ]
         }
       },
       {
@@ -310,7 +322,11 @@
           "layer": 0,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 1
+          "walk_speed": 1,
+          "placement": [
+            "NoRoof",
+            "NearSupport"
+          ]
         }
       },
       {
@@ -437,7 +453,8 @@
           "layer": 2,
           "blocks_light": true,
           "walkable": false,
-          "walk_speed": 1
+          "walk_speed": 1,
+          "drag_outline": true
         }
       },
       {
@@ -896,8 +913,8 @@
       {
         "type": "Rendering",
         "data": {
-          "sprite_mode": "single",
-          "sprite_path": "Sprites/Objects/Gin/gin-base",
+          "sprite_mode": "rotations",
+          "sprite_path": "Sprites/Objects/Gin/gin-bitmask",
           "pivot_x": 0.5,
           "pivot_y": 0.5
         }
@@ -1143,7 +1160,11 @@
           "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3
+          "walk_speed": 0.3,
+          "placement": [
+            "NoObjects",
+            "NoRoof"
+          ]
         }
       },
       {
@@ -1202,7 +1223,11 @@
           "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3
+          "walk_speed": 0.3,
+          "placement": [
+            "NoObjects",
+            "NoRoof"
+          ]
         }
       },
       {
@@ -1261,7 +1286,11 @@
           "layer": 2,
           "blocks_light": false,
           "walkable": true,
-          "walk_speed": 0.3
+          "walk_speed": 0.3,
+          "placement": [
+            "NoObjects",
+            "NoRoof"
+          ]
         }
       },
       {

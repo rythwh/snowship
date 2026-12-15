@@ -54,8 +54,8 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
   - `Tile.SetTileType(type, setBiomeTileType, bitmask, redetermineRegion)` updates walkable/buildable/light flags.
   - With `bitmask` set, it redraws itself and its neighbours; with `redetermineRegion` set, it updates regions.
 - **Objects on tiles.**
-  - Stored in `Tile.objectInstances[layer]`: layer 2 is plants, and the rest come from `ObjectPrefab.layer`.
-  - Built entities sit in their own per-layer slots on the tile (see [entity.md](entity.md)) and are folded in the same way.
+  - Entities sit in per-layer slots (0 roof, 1 floor, 2 object; see [entity.md](entity.md)); only built ones count. A wild plant is `Tile.plant`.
+  - `Tile.HasRoof()` is true under a natural mountain roof (`SetRoof`) or a built roof entity.
   - `PostChangeObject()` recomputes walkable/buildable/blocksLight, going up the layers so the highest layer decides `buildable`.
   - It recalculates lighting only when `blocksLight` changed, and regions only when `walkable` changed (either direction).
   - When `blocksLight` changes it also recasts every light whose radius reaches the tile (`LightCasting.RecastLightsNear`), so a wall built or removed next to a torch moves its shadow. `Tile.SetTileType` doesn't go through `PostChangeObject`, so `MineJob` recasts itself.
@@ -68,7 +68,7 @@ Each `UpdateProgress` step awaits a frame and redraws every tile (PERF-3). Plane
 - **Lighting.**
   - `TimeManager.OnTimeChanged` → `Map.OnTimeChanged`, which re-colours the visible region blocks every 10 game minutes.
   - Shadows are precomputed for each of the 24 hours (`brightnessAtHour`, `shadowsFrom`/`shadowsTo`).
-  - Lights (`ILightSource`: legacy `LightSource` or entity `LightComponent`) add `lightSourceBrightnesses`, keyed by the light. `LightCasting.Cast` is the shared algorithm: every tile within the radius with a clear line to the light. Its `litTiles` includes the light's own tile.
+  - Lights (`ILightSource`, i.e. a built `LightComponent`) add `lightSourceBrightnesses`, keyed by the light. `LightCasting.Cast` finds them: every tile within the radius with a clear line to the light. Its `litTiles` includes the light's own tile.
 - **Visibility and culling.**
   - Camera move or zoom calls `DetermineVisibleRegionBlocks`, a BFS outward from the centre block.
   - Tile GameObjects stay active; only colour updates are limited to visible blocks.

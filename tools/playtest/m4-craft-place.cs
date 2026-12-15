@@ -1,5 +1,5 @@
-// Entity M4 crafting setup: a legacy chest with 10 Granite, 4 Iron Ore and 10 Coal, then a granite furnace blueprint near
-// the first colonist through the real SelectionManager.OnSelectCanceled path. Needs *Use Entity System for Buildings*.
+// Entity M4 crafting setup: a supply chest with 10 Granite, 4 Iron Ore and 10 Coal, then a granite furnace blueprint near
+// the first colonist through the real SelectionManager.OnSelectCanceled path.
 // Once the furnace is built, run m4-craft.cs.
 var map = Snowship.GameManager.Get<Snowship.NMap.IMapQuery>().Map;
 var sel = Snowship.GameManager.Get<Snowship.NSelection.SelectionManager>();
@@ -16,22 +16,19 @@ var sb = new System.Text.StringBuilder();
 Snowship.NMap.NTile.Tile chestTile = null; float bestD = 9999f;
 foreach (var t in map.tiles) {
 	if (!t.walkable || !t.buildable || t.plant != null || t.region != joni.Tile.region) continue;
-	bool hasObj = false; foreach (var o in t.objectInstances.Values) if (o != null) hasObj = true;
-	if (hasObj || t.Entities.Count > 0) continue;
+	if (t.Entities.Count > 0) continue;
 	float d = UnityEngine.Vector2.Distance(t.PositionGrid, joni.Tile.PositionGrid);
 	if (d > 4f && d < bestD) { bestD = d; chestTile = t; }
 }
-if (chestTile == null) return "No plant-free tile for the legacy chest. Restart Play mode for a new map.";
-var prefab = Snowship.NResource.ObjectPrefab.GetObjectPrefabByEnum(Snowship.NResource.ObjectPrefab.ObjectEnum.WoodenChest);
-var inst = Snowship.NResource.ObjectInstance.CreateObjectInstance(prefab, null, chestTile, 0, true);
-chestTile.SetObject(inst);
-inst.sr.color = UnityEngine.Color.white;
-inst.FinishCreation();
-var legacyChest = (Snowship.NResource.Container)inst;
-legacyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Granite), 10, false);
-legacyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.IronOre), 4, false);
-legacyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Coal), 10, false);
-sb.AppendLine("legacy chest at " + chestTile.PositionGrid);
+if (chestTile == null) return "No plant-free tile for the supply chest. Restart Play mode for a new map.";
+var builder = Snowship.GameManager.Get<Snowship.NEntity.BlueprintBuilder>();
+var chestEntity = builder.CreateBlueprint(Snowship.GameManager.Get<Snowship.NEntity.EntityRegistry>(), "wooden_chest", null, chestTile, 0);
+builder.CompleteBuild(chestEntity);
+var supplyChest = chestEntity.Get<Snowship.NEntity.ContainerComponent>();
+supplyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Granite), 10, false);
+supplyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.IronOre), 4, false);
+supplyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Coal), 10, false);
+sb.AppendLine("supply chest at " + chestTile.PositionGrid);
 
 var def = jr.GetJobDefinition(typeof(Snowship.NJob.EntityBuildJobDefinition));
 var p = new Snowship.NJob.EntityBuildJobParams(defs.Get("furnace"));

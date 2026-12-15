@@ -1,5 +1,5 @@
-// Entity M4 setup: a legacy chest with 20 Wood and 4 Cloth, then one wooden_chest, one wooden_bed and one torch blueprint
-// near the first colonist, through the real SelectionManager.OnSelectCanceled path. Needs *Use Entity System for Buildings*.
+// Entity M4 setup: a supply chest with 20 Wood and 4 Cloth, then one wooden_chest, one wooden_bed and one torch blueprint
+// near the first colonist, through the real SelectionManager.OnSelectCanceled path.
 var map = Snowship.GameManager.Get<Snowship.NMap.IMapQuery>().Map;
 var sel = Snowship.GameManager.Get<Snowship.NSelection.SelectionManager>();
 var jr = Snowship.GameManager.Get<Snowship.NJob.JobRegistry>();
@@ -12,25 +12,22 @@ var release = typeof(Snowship.NSelection.SelectionManager).GetMethod("OnSelectCa
 var ctx = new object[] { default(UnityEngine.InputSystem.InputAction.CallbackContext) };
 var sb = new System.Text.StringBuilder();
 
-// Legacy chest for the building costs (Quick Start has no containers)
+// Supply chest for the building costs (Quick Start has no containers)
 Snowship.NMap.NTile.Tile chestTile = null; float bestD = 9999f;
 foreach (var t in map.tiles) {
 	if (!t.walkable || !t.buildable || t.plant != null || t.region != joni.Tile.region) continue;
-	bool hasObj = false; foreach (var o in t.objectInstances.Values) if (o != null) hasObj = true;
-	if (hasObj || t.Entities.Count > 0) continue;
+	if (t.Entities.Count > 0) continue;
 	float d = UnityEngine.Vector2.Distance(t.PositionGrid, joni.Tile.PositionGrid);
 	if (d > 6f && d < bestD) { bestD = d; chestTile = t; }
 }
-if (chestTile == null) return "No plant-free tile for the legacy chest. Restart Play mode for a new map.";
-var prefab = Snowship.NResource.ObjectPrefab.GetObjectPrefabByEnum(Snowship.NResource.ObjectPrefab.ObjectEnum.WoodenChest);
-var inst = Snowship.NResource.ObjectInstance.CreateObjectInstance(prefab, null, chestTile, 0, true);
-chestTile.SetObject(inst);
-inst.sr.color = UnityEngine.Color.white;
-inst.FinishCreation();
-var legacyChest = (Snowship.NResource.Container)inst;
-legacyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Wood), 20, false);
-legacyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Cloth), 4, false);
-sb.AppendLine("legacy chest at " + chestTile.PositionGrid);
+if (chestTile == null) return "No plant-free tile for the supply chest. Restart Play mode for a new map.";
+var builder = Snowship.GameManager.Get<Snowship.NEntity.BlueprintBuilder>();
+var chestEntity = builder.CreateBlueprint(Snowship.GameManager.Get<Snowship.NEntity.EntityRegistry>(), "wooden_chest", null, chestTile, 0);
+builder.CompleteBuild(chestEntity);
+var supplyChest = chestEntity.Get<Snowship.NEntity.ContainerComponent>();
+supplyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Wood), 20, false);
+supplyChest.Inventory.ChangeResourceAmount(resources.GetResourceByEnum(Snowship.NResource.EResource.Cloth), 4, false);
+sb.AppendLine("supply chest at " + chestTile.PositionGrid);
 
 var def = jr.GetJobDefinition(typeof(Snowship.NJob.EntityBuildJobDefinition));
 string Place(string id, float minDistance) {

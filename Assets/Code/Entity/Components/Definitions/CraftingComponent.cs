@@ -17,7 +17,7 @@ namespace Snowship.NEntity
 
 		// In priority order: the first order that can be made is made next
 		public IReadOnlyList<CraftingOrder> Orders => orders;
-		// Fuels the station may burn, preferred first. None by default, as on legacy crafting objects.
+		// Fuels the station may burn, preferred first. None by default.
 		public IReadOnlyList<string> FuelIds => fuelIds;
 		// Off: no new crafts start, and the current one is cancelled
 		public bool Active { get; private set; } = true;

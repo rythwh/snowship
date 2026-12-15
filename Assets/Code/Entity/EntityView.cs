@@ -21,7 +21,7 @@ namespace Snowship.NEntity
 			if (spriteRenderer == null) {
 				spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
 			}
-			// Same as legacy ObjectInstance: floors draw under objects
+			// Floors draw under objects
 			int layer = entity.TryGet(out BuildingComponent building) ? building.Layer : BuildingComponent.ObjectLayer;
 			spriteRenderer.sortingOrder = (int)SortingOrder.Object + layer;
 
@@ -57,16 +57,21 @@ namespace Snowship.NEntity
 			}
 
 			if (entity.TryGet(out WorldLocationComponent location)) {
-				// Rotation is drawn by picking the rotation's sprite (ESpriteMode.Rotations), as legacy objects do, not by turning the transform
-				transform.position = new Vector3(location.Tile.PositionGrid.x + 0.5f, location.Tile.PositionGrid.y + 0.5f, 0) + pivotOffset;
+				// Rotation is drawn by picking the rotation's sprite (ESpriteMode.Rotations), not by turning the transform.
+				// The sprite is centred on the footprint, so a 2x1 entity covers both of its tiles.
+				Vector2 centreOffset = entity.TryGet(out BuildingComponent building) ? building.GetCentreOffset(location.Rotation) : Vector2.zero;
+				transform.position = new Vector3(location.Tile.PositionGrid.x + 0.5f, location.Tile.PositionGrid.y + 0.5f, 0) + (Vector3)centreOffset + pivotOffset;
 			}
 
 			tile = location?.Tile;
-			alpha = entity.TryGet(out BlueprintMarkerComponent _) ? BlueprintAlpha : 1f;
+			bool isBlueprint = entity.TryGet(out BlueprintMarkerComponent _);
+			alpha = isBlueprint ? BlueprintAlpha : 1f;
+			// A built roof isn't drawn, or it would hide the room under it; its sprite is only for the menu and the blueprint
+			spriteRenderer.enabled = isBlueprint || !entity.TryGet(out BuildingComponent layered) || layered.Layer != BuildingComponent.RoofLayer;
 			ApplyTileColour();
 		}
 
-		// Legacy objects take their tile's light colour in Tile.SetColour; follow the tile the same way
+		// Takes the tile's light colour, as Tile.SetColour gives plants theirs
 		private void LateUpdate()
 		{
 			if (tile != null && tile.sr.color != appliedTileColour) {

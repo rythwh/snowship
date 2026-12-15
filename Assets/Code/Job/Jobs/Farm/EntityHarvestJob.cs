@@ -5,7 +5,6 @@ using Snowship.NUtilities;
 
 namespace Snowship.NJob
 {
-	// Not in the "Farm" group, so it doesn't appear as a button in the Farm menu; uses the legacy harvest icon
 	[RegisterJob("EntityFarm", "EntityFarm", "EntityHarvest", IconName = "HarvestFarm")]
 	public class EntityHarvestJobDefinition : JobDefinition<EntityHarvestJob>
 	{
@@ -36,7 +35,7 @@ namespace Snowship.NJob
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 			foreach (PlantHarvest harvest in Plant.Harvest) {
-				// Max is inclusive ("Wheat 2-6" can give 6); legacy's exclusive range never gave the top amount
+				// Max is inclusive ("Wheat 2-6" can give 6)
 				int amount = Random.Range(harvest.Min, harvest.Max + 1);
 				if (amount > 0) {
 					Worker.Inventory.ChangeResourceAmount(harvest.Resource, amount, false);

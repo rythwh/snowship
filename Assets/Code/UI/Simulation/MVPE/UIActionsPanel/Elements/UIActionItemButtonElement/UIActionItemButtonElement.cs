@@ -1,6 +1,5 @@
 ﻿using System;
 using Cysharp.Threading.Tasks;
-using Snowship.NResource;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -49,19 +48,10 @@ namespace Snowship.NUI
 			Component.SetChildElementsActive(active);
 		}
 
-		public UniTask<UIActionItemButtonElement> AddVariation(ObjectPrefab prefab, Variation variation) {
-			return AddVariation(variation.name, prefab.GetBaseSpriteForVariation(variation));
-		}
-
-		// A sub-button in the row that right-click opens (legacy variations, entity materials)
+		// A sub-button in the row that right-click opens (a building's materials, what to plant)
 		public UniTask<UIActionItemButtonElement> AddVariation(string variationName, Sprite variationIcon) {
 			hasVariations = true;
 			return Component.AddVariation(variationName, variationIcon);
-		}
-
-		public void SetVariation(ObjectPrefab prefab, Variation variation, UIActionItemButtonElement variationButton) {
-			prefab.SetVariation(variation);
-			SetVariation(prefab.selectedVariation.instanceName, prefab.GetBaseSpriteForVariation(variation), variationButton);
 		}
 
 		// Shows the picked variation on this button and closes the row

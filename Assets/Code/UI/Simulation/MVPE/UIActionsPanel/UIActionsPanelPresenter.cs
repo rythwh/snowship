@@ -7,10 +7,8 @@ using JetBrains.Annotations;
 using Snowship.NEntity;
 using Snowship.NJob;
 using Snowship.NMaterial;
-using Snowship.NResource;
 using Snowship.NSelection;
 using Snowship.NUtilities;
-using UnityEngine;
 
 namespace Snowship.NUI
 {
@@ -114,8 +112,6 @@ namespace Snowship.NUI
 
 		// Build Buttons
 
-		private static bool UseEntitySystem => PlayerPrefs.GetInt("DebugSettings/Use Entity System for Buildings", 0) != 0;
-
 		// Non-abstract entities grouped by category, then sub-category, as the action panel's group buttons
 		private List<IGroupItem> GetEntityGroups(Func<JsonEntity, bool> filter) {
 			return entityRegistry.AllEntities
@@ -132,21 +128,12 @@ namespace Snowship.NUI
 		}
 
 		private async UniTask CreateBuildButtons(ITreeButton button) {
-			if (UseEntitySystem) {
-				// Farms have their own menu, and terraforming is placed through its own jobs, matching the legacy build menu below
-				List<IGroupItem> groups = GetEntityGroups(e => e.Category is not ("Farm" or "Terraform"));
+			// Farms have their own menu, and terraforming is placed through its own jobs
+			List<IGroupItem> groups = GetEntityGroups(e => e.Category is not ("Farm" or "Terraform"));
 
-				// The material buttons need the material registry, which loads asynchronously
-				await materialProvider.WhenReadyAsync(CancellationToken.None);
-				await CreateGroupButtons(button, groups, SetupIndividualEntityBuildButton);
-			} else {
-				List<IGroupItem> groups = ObjectPrefabGroup.GetObjectPrefabGroups()
-					.Where(group => group.type is not (ObjectPrefabGroup.ObjectGroupEnum.None or ObjectPrefabGroup.ObjectGroupEnum.Command or ObjectPrefabGroup.ObjectGroupEnum.Farm or ObjectPrefabGroup.ObjectGroupEnum.Terraform))
-					.Cast<IGroupItem>()
-					.ToList();
-
-				await CreateGroupButtons(button, groups, SetupIndividualBuildButton);
-			}
+			// The material buttons need the material registry, which loads asynchronously
+			await materialProvider.WhenReadyAsync(CancellationToken.None);
+			await CreateGroupButtons(button, groups, SetupIndividualEntityBuildButton);
 		}
 
 		private async void SetupIndividualEntityBuildButton(ITreeButton button, IGroupItem item) {
@@ -160,7 +147,7 @@ namespace Snowship.NUI
 			EntityBuildJobParams buildJobParams = new(entity);
 			entityButton.OnButtonClicked += () => selectionM.SetSelectedJob<EntityBuildJob, EntityBuildJobDefinition>(buildJobParams);
 
-			// Entities with a material choice get the legacy variation row (right-click), one button per material
+			// Entities with a material choice get a row of variations (right-click), one button per material
 			List<string> materialIds = buildJobParams.GetMaterialIds(materialProvider.Registry);
 			if (materialIds.Count == 0) {
 				return;
@@ -183,27 +170,6 @@ namespace Snowship.NUI
 			return string.Join(" ", materialId.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
 		}
 
-		private async void SetupIndividualBuildButton(ITreeButton button, IGroupItem item) {
-
-			if (button is not UIActionItemButtonElement prefabButton) {
-				return;
-			}
-			if (item is not ObjectPrefab prefab) {
-				return;
-			}
-
-			if (prefab.variations.Count > 0) {
-				foreach (Variation variation in prefab.variations) {
-					UIActionItemButtonElement variationButton = await prefabButton.AddVariation(prefab, variation);
-					variationButton.OnButtonClicked += () => prefabButton.SetVariation(prefab, variation, variationButton);
-				}
-				prefabButton.SetVariation(prefab, prefab.variations.First(), null);
-			}
-
-			BuildJobParams buildJobParams = new(prefab);
-			prefabButton.OnButtonClicked += () => selectionM.SetSelectedJob<BuildJob, BuildJobDefinition>(buildJobParams);
-		}
-
 		// Terraform Buttons
 
 		private async UniTask CreateTerraformButtons(ITreeButton button) {
@@ -212,7 +178,7 @@ namespace Snowship.NUI
 			await CreateGroupButtons(button, group, SetupIndividualTerraformButton);
 		}
 
-		private void SetupIndividualTerraformButton(ITreeButton button, IGroupItem item) {
+		private async void SetupIndividualTerraformButton(ITreeButton button, IGroupItem item) {
 			if (button is not UIActionItemButtonElement jobButton) {
 				return;
 			}
@@ -220,33 +186,30 @@ namespace Snowship.NUI
 				return;
 			}
 
-			jobButton.OnButtonClicked += () => selectionM.SetSelectedJob(jobDefinition);
+			if (jobDefinition is not PlantJobDefinition) {
+				jobButton.OnButtonClicked += () => selectionM.SetSelectedJob(jobDefinition);
+				return;
+			}
+
+			// A row of what to plant (right-click)
+			PlantJobParams plantJobParams = new();
+			jobButton.OnButtonClicked += () => selectionM.SetSelectedJob(jobDefinition, plantJobParams);
+			foreach (Planting planting in Planting.All) {
+				UIActionItemButtonElement plantingButton = await jobButton.AddVariation(planting.Name, planting.GetSprite());
+				plantingButton.OnButtonClicked += () => {
+					plantJobParams.Planting = planting;
+					jobButton.SetVariation($"Plant {planting.Name}", planting.GetSprite(), plantingButton);
+				};
+			}
+			jobButton.SetVariation($"Plant {plantJobParams.Planting.Name}", plantJobParams.Planting.GetSprite(), null);
 		}
 
 		// Farm Buttons
 
 		private async UniTask CreateFarmButtons(ITreeButton button) {
-			// Entity farm fields are built like any entity and then sown, grown and harvested by EntityFarmService. The legacy
-			// PlantFarm and HarvestFarm jobs only work on legacy farms, so they are left out.
-			if (UseEntitySystem) {
-				await materialProvider.WhenReadyAsync(CancellationToken.None);
-				await CreateGroupButtons(button, GetEntityGroups(e => e.Category == "Farm"), SetupIndividualEntityBuildButton);
-				return;
-			}
-			JobGroup group = jobRegistry.GetJobGroup("Farm");
-
-			await CreateGroupButtons(button, group, SetupIndividualFarmButton);
-		}
-
-		private void SetupIndividualFarmButton(ITreeButton button, IGroupItem item) {
-			if (button is not UIActionItemButtonElement jobButton) {
-				return;
-			}
-			if (item is not IJobDefinition jobDefinition) {
-				return;
-			}
-
-			jobButton.OnButtonClicked += () => selectionM.SetSelectedJob(jobDefinition);
+			// Fields are built like any entity and then sown, grown and harvested by EntityFarmService
+			await materialProvider.WhenReadyAsync(CancellationToken.None);
+			await CreateGroupButtons(button, GetEntityGroups(e => e.Category == "Farm"), SetupIndividualEntityBuildButton);
 		}
 
 		// Remove Buttons

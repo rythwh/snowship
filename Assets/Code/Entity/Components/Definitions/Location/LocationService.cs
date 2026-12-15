@@ -22,13 +22,13 @@ namespace Snowship.NEntity
 			this.entityTileService = entityTileService;
 		}
 
-		public bool TryGetLocation(Entity entity, out ILocation location)
+		public bool TryGetLocation(Entity entity, out IEntityLocation location)
 		{
 			foreach (Type locationType in locationTypes) {
 				if (!entity.TryGet(locationType, out IComponent component)) {
 					continue;
 				}
-				location = (ILocation)component;
+				location = (IEntityLocation)component;
 				return true;
 			}
 

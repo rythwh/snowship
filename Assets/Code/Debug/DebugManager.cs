@@ -12,8 +12,10 @@ using Snowship.NCamera;
 using Snowship.NCaravan;
 using Snowship.NColonist;
 using Snowship.NColony;
+using Snowship.NEntity;
 using Snowship.NHuman;
 using Snowship.NInput;
+using Snowship.NJob;
 using Snowship.NLife;
 using Snowship.NMap;
 using Snowship.NPlanet;
@@ -48,6 +50,11 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 	private readonly IResourceQuery resourceQuery;
 	private readonly IWorldObjectQuery worldObjectQuery;
 	private readonly TileManager tileM;
+	private readonly JobManager jobM;
+	private readonly BlueprintBuilder blueprintBuilder;
+	private readonly EntityRegistry entityRegistry;
+	private readonly JsonEntityRegistry jsonEntityRegistry;
+	private readonly EntityFarmService entityFarmService;
 
 	private bool debugEnabled = false;
 
@@ -70,7 +77,12 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		IColonistQuery colonistQuery,
 		IResourceQuery resourceQuery,
 		IWorldObjectQuery worldObjectQuery,
-		TileManager tileM
+		TileManager tileM,
+		JobManager jobM,
+		BlueprintBuilder blueprintBuilder,
+		EntityRegistry entityRegistry,
+		JsonEntityRegistry jsonEntityRegistry,
+		EntityFarmService entityFarmService
 	) {
 		this.caravanM = caravanM;
 		this.uiM = uiM;
@@ -88,6 +100,11 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		this.resourceQuery = resourceQuery;
 		this.worldObjectQuery = worldObjectQuery;
 		this.tileM = tileM;
+		this.jobM = jobM;
+		this.blueprintBuilder = blueprintBuilder;
+		this.entityRegistry = entityRegistry;
+		this.jsonEntityRegistry = jsonEntityRegistry;
+		this.entityFarmService = entityFarmService;
 	}
 
 	public void Start() {
@@ -258,8 +275,8 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		{ Commands.deselectbuildable, "deselectbuildable -- deselect all tiles in the selection that are buildable" },
 		{ Commands.changetiletype, "changetiletype <tileType> -- changes the tile type of the selected tile to <tileType>" },
 		{ Commands.listtiletypes, "listtiletypes -- lists all tile types" },
-		{ Commands.changetileobj, "changetileobj <tileObj> <variation> (rotationIndex) -- changes the tile object of the selected tile(s) to <tileObj> <variation> with (rotationIndex) (int - value depends on obj)" },
-		{ Commands.removetileobj, "removetileobj (layer) -- without (layer): removes all tile objects on the selected tile(s). with (layer): removes the tile object at (layer)" },
+		{ Commands.changetileobj, "changetileobj <tileObj> (rotation) (material) -- builds <tileObj> (see listtileobjs) on the selected tile(s), replacing what is on its layer, with (rotation) (0 -> 3) and (material) (e.g. granite; the default material if left out)" },
+		{ Commands.removetileobj, "removetileobj (layer) -- without (layer): removes all tile objects on the selected tile(s). with (layer): removes the tile object at (layer) (0 = roof, 1 = floor, 2 = object)" },
 		{ Commands.listtileobjs, "listtileobjs -- lists all tile objs" },
 		{ Commands.changetileplant, "changetileplant <plantType> <small> -- changes the tile plant of the selected tile(s) to <plantType> and size large if (small = false), otherwise small" },
 		{ Commands.removetileplant, "removetileplant -- removes the tile plant of the selected tile(s)" },
@@ -301,6 +318,41 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 
 	private void SelectTileMouseUpdate() {
 		selectedTiles.Clear();
+	}
+
+	// Built at once and for free, through the same code as a finished build job
+	private bool BuildTileObject(JsonEntity jsonEntity, string materialId, Tile tile, int rotation) {
+		JsonEntityComponent buildingData = jsonEntity.Components.First(c => c.Type == EEntityComponent.Building);
+		BuildingComponent building = (BuildingComponent)new BuildingFactory().Create(new JsonArgs(buildingData.Data));
+		int mapSize = tile.map.MapData.mapSize;
+		foreach (Vector2Int offset in building.GetFootprint(rotation)) {
+			Vector2Int position = tile.PositionGrid + offset;
+			if (position.x < 0 || position.y < 0 || position.x >= mapSize || position.y >= mapSize) {
+				return false;
+			}
+			Entity existing = tile.map.GetTileFromPosition(position.x, position.y).GetEntityAtLayer(building.Layer);
+			if (existing != null) {
+				RemoveTileObject(existing);
+			}
+		}
+		try {
+			blueprintBuilder.CompleteBuild(blueprintBuilder.CreateBlueprint(entityRegistry, jsonEntity.Id, materialId, tile, rotation));
+			return true;
+		} catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException) {
+			// An unknown or unsuitable material
+			Output($"ERROR: {e.Message}");
+			return false;
+		}
+	}
+
+	private void RemoveTileObject(Entity entity) {
+		// A blueprint goes with its build job
+		IJob buildJob = jobM.Jobs.FirstOrDefault(j => j is EntityBuildJob entityBuildJob && entityBuildJob.Entity == entity);
+		if (buildJob != null) {
+			buildJob.Cancel();
+		} else {
+			RemoveJob.Deconstruct(entity, null);
+		}
 	}
 
 	private bool toggleSunCycleToggle;
@@ -634,8 +686,8 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 			delegate(List<string> parameters) {
 				if (parameters.Count == 1) {
 					if (int.TryParse(parameters[0], out int index)) {
-						if (index >= 0 && index < Container.containers.Count) {
-							// UIManagerOld.SetSelectedContainer(Container.containers[index]);
+						if (index >= 0 && index < worldObjectQuery.GetContainers().Count()) {
+							// UIManagerOld.SetSelectedContainer(worldObjectQuery.GetContainers().ElementAt(index));
 						} else {
 							Output("ERROR: Container index out of range.");
 						}
@@ -923,104 +975,58 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 		commandFunctions.Add(
 			Commands.changetileobj,
 			delegate(List<string> parameters) {
-				int counter = 0;
-				if (parameters.Count == 3) {
-					ObjectPrefab objectPrefab = ObjectPrefab.GetObjectPrefabByString(parameters[0]);
-					if (objectPrefab != null) {
-						// Variation doesn't need a null check because everything is designed around it working regardless of whether it's null or not
-						Variation variation = objectPrefab.GetVariationFromString(parameters[1]);
-
-						if (int.TryParse(parameters[1], out int rotation)) {
-							if (rotation >= 0 && rotation < objectPrefab.GetBitmaskSpritesForVariation(variation).Count) {
-								if (selectedTiles.Count > 0) {
-									foreach (Tile tile in selectedTiles) {
-										if (tile.objectInstances.ContainsKey(objectPrefab.layer) && tile.objectInstances[objectPrefab.layer] != null) {
-											ObjectInstance.RemoveObjectInstance(tile.objectInstances[objectPrefab.layer]);
-											tile.RemoveObjectAtLayer(objectPrefab.layer);
-										}
-										tile.SetObject(ObjectInstance.CreateObjectInstance(objectPrefab, variation, tile, rotation, true));
-										tile.GetObjectInstanceAtLayer(objectPrefab.layer).FinishCreation();
-										counter += 1;
-									}
-								} else {
-									Output("No tiles are currently selected.");
-								}
-							} else {
-								Output("ERROR: Rotation index is out of range.");
-							}
-						} else {
-							Output("ERROR: Unable to parse rotation index.");
-						}
-					} else {
-						Output("ERROR: Unable to parse tile object.");
-					}
-				} else if (parameters.Count == 2) {
-					ObjectPrefab objectPrefab = ObjectPrefab.GetObjectPrefabByString(parameters[0]);
-					if (objectPrefab != null) {
-						// Variation doesn't need a null check because everything is designed around it working regardless of whether it's null or not
-						Variation variation = objectPrefab.GetVariationFromString(parameters[1]);
-
-						if (selectedTiles.Count > 0) {
-							foreach (Tile tile in selectedTiles) {
-								if (tile.objectInstances.ContainsKey(objectPrefab.layer) && tile.objectInstances[objectPrefab.layer] != null) {
-									ObjectInstance.RemoveObjectInstance(tile.objectInstances[objectPrefab.layer]);
-									tile.RemoveObjectAtLayer(objectPrefab.layer);
-								}
-								tile.SetObject(ObjectInstance.CreateObjectInstance(objectPrefab, variation, tile, 0, true));
-								tile.GetObjectInstanceAtLayer(objectPrefab.layer).FinishCreation();
-								counter += 1;
-							}
-						} else {
-							Output("No tiles are currently selected.");
-						}
-					} else {
-						Output("ERROR: Unable to parse tile object.");
-					}
-				} else {
+				if (parameters.Count is < 1 or > 3) {
 					Output("ERROR: Invalid number of parameters specified.");
+					return;
 				}
-				mapQuery.Map.RemoveTileBrightnessEffect(null);
+				if (!jsonEntityRegistry.TryGet(parameters[0], out JsonEntity jsonEntity) || jsonEntity.IsAbstract) {
+					Output("ERROR: Unable to parse tile object.");
+					return;
+				}
+				int rotation = 0;
+				if (parameters.Count >= 2 && (!int.TryParse(parameters[1], out rotation) || rotation is < 0 or > 3)) {
+					Output("ERROR: Unable to parse rotation.");
+					return;
+				}
+				if (selectedTiles.Count == 0) {
+					Output("No tiles are currently selected.");
+					return;
+				}
+				int counter = 0;
+				foreach (Tile tile in selectedTiles) {
+					if (BuildTileObject(jsonEntity, parameters.Count == 3 ? parameters[2] : null, tile, rotation)) {
+						counter += 1;
+					}
+				}
 				Output($"Changed {counter} tile objects.");
 			}
 		);
 		commandFunctions.Add(
 			Commands.removetileobj,
 			delegate(List<string> parameters) {
+				int? layer = null;
+				if (parameters.Count == 1) {
+					if (!int.TryParse(parameters[0], out int parsedLayer)) {
+						Output("ERROR: Unable to parse layer as int.");
+						return;
+					}
+					layer = parsedLayer;
+				} else if (parameters.Count > 1) {
+					Output("ERROR: Invalid number of parameters specified.");
+					return;
+				}
+				if (selectedTiles.Count == 0) {
+					Output("No tiles are currently selected.");
+					return;
+				}
 				int counter = 0;
-				if (parameters.Count == 0) {
-					if (selectedTiles.Count > 0) {
-						foreach (Tile tile in selectedTiles) {
-							List<ObjectInstance> removeTOIs = new();
-							foreach (KeyValuePair<int, ObjectInstance> toiKVP in tile.objectInstances) {
-								removeTOIs.Add(toiKVP.Value);
-							}
-							foreach (ObjectInstance toi in removeTOIs) {
-								ObjectInstance.RemoveObjectInstance(tile.objectInstances[toi.prefab.layer]);
-								tile.RemoveObjectAtLayer(toi.prefab.layer);
-							}
+				foreach (Tile tile in selectedTiles) {
+					foreach (Entity entity in tile.Entities.ToList()) {
+						if (layer == null || tile.GetEntityAtLayer(layer.Value) == entity) {
+							RemoveTileObject(entity);
 							counter += 1;
 						}
-					} else {
-						Output("No tiles are currently selected.");
 					}
-				} else if (parameters.Count == 1) {
-					if (int.TryParse(parameters[0], out int layer)) {
-						if (selectedTiles.Count > 0) {
-							foreach (Tile tile in selectedTiles) {
-								if (tile.objectInstances.ContainsKey(layer) && tile.objectInstances[layer] != null) {
-									ObjectInstance.RemoveObjectInstance(tile.objectInstances[layer]);
-									tile.RemoveObjectAtLayer(layer);
-									counter += 1;
-								}
-							}
-						} else {
-							Output("No tiles are currently selected.");
-						}
-					} else {
-						Output("ERROR: Unable to parse layer as int.");
-					}
-				} else {
-					Output("ERROR: Invalid number of parameters specified.");
 				}
 				Output($"Removed {counter} tile objects.");
 			}
@@ -1029,8 +1035,8 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 			Commands.listtileobjs,
 			delegate(List<string> parameters) {
 				if (parameters.Count == 0) {
-					foreach (ObjectPrefab top in ObjectPrefab.GetObjectPrefabs()) {
-						Output(top.type.ToString());
+					foreach (JsonEntity jsonEntity in jsonEntityRegistry.AllEntities.Where(e => !e.IsAbstract)) {
+						Output(jsonEntity.Id);
 					}
 				} else {
 					Output("ERROR: Invalid number of parameters specified.");
@@ -1635,13 +1641,7 @@ public class DebugManager : IStartable, IPostStartable, ITickable
 			Commands.growfarms,
 			delegate(List<string> parameters) {
 				if (parameters.Count == 0) {
-					int numFarmsGrown = 0;
-					foreach (Farm farm in Farm.farms) {
-						farm.growTimer = farm.prefab.growthTimeDays * (SimulationDateTime.DayLengthSeconds - 1);
-						farm.Update();
-						numFarmsGrown += 1;
-					}
-					Output($"{numFarmsGrown} farms have been grown.");
+					Output($"{entityFarmService.GrowAll()} farms have been grown.");
 				} else {
 					Output("ERROR: Invalid number of parameters specified.");
 				}

@@ -15,7 +15,6 @@ public class DebugSettingsWindow : EditorWindow
 	{
 		DrawHeaderRow("Debug Settings");
 		DrawSettingsRow("Quick Start");
-		DrawSettingsRow("Use Entity System for Buildings");
 	}
 
 	private void DrawHeaderRow(string headerTitle)

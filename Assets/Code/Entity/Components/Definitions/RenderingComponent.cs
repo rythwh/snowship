@@ -6,11 +6,11 @@ namespace Snowship.NEntity
 	{
 		// The sheet's first sprite
 		Single,
-		// One sprite per rotation, in sheet order (legacy objects that rotate)
+		// One sprite per rotation, in sheet order
 		Rotations,
-		// One of 47 sprites picked from the 8 neighbours with the same definition and layer (legacy bitmasking)
+		// One of 47 sprites picked from the 8 neighbours with the same definition and layer
 		Connected,
-		// The sheet's stages spread over a PlantComponent's growth, first to last (legacy farms)
+		// The sheet's stages spread over a PlantComponent's growth, first to last
 		Growth
 	}
 

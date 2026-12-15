@@ -5,7 +5,6 @@ using Snowship.NUtilities;
 
 namespace Snowship.NJob
 {
-	// Uses the legacy crafting icon
 	[RegisterJob("Task", "Craft", "EntityCraft", IconName = "CreateResource")]
 	public class EntityCraftJobDefinition : JobDefinition<EntityCraftJob>
 	{

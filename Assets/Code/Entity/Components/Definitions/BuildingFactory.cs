@@ -1,4 +1,8 @@
-﻿namespace Snowship.NEntity
+﻿using System;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+
+namespace Snowship.NEntity
 {
 	public class BuildingFactory : IJsonComponentFactory
 	{
@@ -14,7 +18,15 @@
 			bool buildable = args.GetBoolOrDefault("buildable", true);
 			float walkSpeed = args.GetFloatOrDefault("walk_speed", 1f);
 
-			return new BuildingComponent(width, height, layer, blocksLight, walkable, buildable, walkSpeed);
+			bool floorUnder = args.GetBoolOrDefault("floor_under", false);
+			bool dragOutline = args.GetBoolOrDefault("drag_outline", false);
+
+			List<EPlacementRule> placementRules = new();
+			foreach (JToken rule in args.GetArrayOrDefault("placement") ?? new JArray()) {
+				placementRules.Add((EPlacementRule)Enum.Parse(typeof(EPlacementRule), rule.Value<string>()));
+			}
+
+			return new BuildingComponent(width, height, layer, blocksLight, walkable, buildable, walkSpeed, floorUnder, dragOutline, placementRules);
 		}
 	}
 }

@@ -1,8 +1,7 @@
 ﻿using System;
+using Snowship.NEntity;
 using Snowship.NMap.NTile;
-using Snowship.NResource;
 using Snowship.NUtilities;
-using UnityEngine;
 
 namespace Snowship.NJob
 {
@@ -15,7 +14,7 @@ namespace Snowship.NJob
 		};
 
 		public RemoveRoofJobDefinition(IGroupItem group, IGroupItem subGroup, string name) : base(group, subGroup, name) {
-			Layer = 2;
+			Layer = BuildingComponent.RoofLayer;
 		}
 	}
 
@@ -38,13 +37,12 @@ namespace Snowship.NJob
 		protected override void OnJobFinished() {
 			base.OnJobFinished();
 
-			if (!Tile.HasRoof()) {
-				return;
-			}
-
-			Tile.SetRoof(false);
-			foreach (ResourceAmount resourceAmount in ObjectPrefab.GetObjectPrefabByEnum(ObjectPrefab.ObjectEnum.Roof).commonResources) {
-				Worker.Inventory.ChangeResourceAmount(resourceAmount.Resource, Mathf.RoundToInt(resourceAmount.Amount), false);
+			// A built roof gives its cost back; the rock over a mountain tile gives nothing
+			Entity roof = Tile.GetBuiltEntityAtLayer(BuildingComponent.RoofLayer);
+			if (roof != null) {
+				RemoveJob.Deconstruct(roof, Worker);
+			} else {
+				Tile.SetRoof(false);
 			}
 		}
 	}

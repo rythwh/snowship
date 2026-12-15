@@ -42,6 +42,7 @@ namespace Snowship.NEntity
 			builder.RegisterEntryPoint<EntityDoorService>(Lifetime.Singleton);
 			builder.RegisterEntryPoint<EntityCraftingService>(Lifetime.Singleton).AsSelf();
 			builder.RegisterEntryPoint<EntityFarmService>(Lifetime.Singleton).AsSelf();
+			builder.RegisterEntryPoint<EntityTeardownService>(Lifetime.Singleton);
 			builder.Register<EntitySaveService>(Lifetime.Singleton).AsSelf();
 
 			builder.RegisterComponentOnNewGameObject<EntityViewManager>(Lifetime.Singleton, "EntityViewManager");

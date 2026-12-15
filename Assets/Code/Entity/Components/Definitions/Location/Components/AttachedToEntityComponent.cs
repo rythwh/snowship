@@ -1,6 +1,6 @@
 ﻿namespace Snowship.NEntity
 {
-	public class AttachedToEntityComponent : ILocation
+	public class AttachedToEntityComponent : IEntityLocation
 	{
 		public Entity Parent { get; private set; }
 

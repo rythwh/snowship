@@ -125,7 +125,7 @@ namespace Snowship.NEntity
 				LoadComponentStates(entity, data, context);
 			} catch {
 				// Don't leave a half-loaded entity on the map
-				blueprintBuilder.RemoveBlueprint(entityRegistry, entity);
+				blueprintBuilder.RemoveEntity(entityRegistry, entity);
 				throw;
 			}
 			// Last, so a failure above never leaves a job behind. The job removes its blueprint if it can't be made.

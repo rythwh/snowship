@@ -35,7 +35,7 @@ namespace Snowship.NJob
 				// As in CreateJobAtTile: no half-made job, and no blueprint that nothing will build
 				Debug.LogException(e);
 				job?.Close();
-				blueprintBuilder.RemoveBlueprint(entityRegistry, blueprint);
+				blueprintBuilder.RemoveEntity(entityRegistry, blueprint);
 				return;
 			}
 			jobM.AddJob(job);

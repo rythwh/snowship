@@ -3,10 +3,10 @@
 ## Key files
 | File | Role |
 |---|---|
-| `Assets/Code/Job/JobUtilities/JobRegistry/JobRegistry.cs` | At `Start`, reflects over types with `[RegisterJob(group, subGroup, jobName)]`, creates each **definition** (constructor `(IGroupItem group, IGroupItem subGroup, string name)`), builds the `JobGroup` tree and loads the `ui_icon_job_<jobName>` icon (or `ui_icon_job_<IconName>` if the attribute sets `IconName`, e.g. `EntityBuild` uses `Build`'s icon) |
+| `Assets/Code/Job/JobUtilities/JobRegistry/JobRegistry.cs` | At `Start`, reflects over types with `[RegisterJob(group, subGroup, jobName)]`, creates each **definition** (constructor `(IGroupItem group, IGroupItem subGroup, string name)`), builds the `JobGroup` tree and loads the `ui_icon_job_<jobName>` icon (or `ui_icon_job_<IconName>` if the attribute sets `IconName`, e.g. `EntityBuild` uses the `Build` icon) |
 | `Assets/Code/Job/Jobs/JobDefinition.cs`, `Assets/Code/Job/Jobs/IJobDefinition.cs` | Static per-type config: `SelectionConditions`, `BaseRequiredResources`, `TimeToWork`, `Returnable`, `Layer`, `SelectionType` (Full/Outline/Single), `HasPreviewObject` |
 | `Assets/Code/Job/Jobs/Job.cs`, `Assets/Code/Job/Jobs/IJob.cs` | Job instance base class `Job<TJobDefinition>`: tile, state machine, progress, worker, required resources, preview GameObject |
-| `Assets/Code/Job/Jobs/IJobParams.cs` | Optional per-selection parameters (e.g. which `ObjectPrefab` to build, rotation, preview sprite) |
+| `Assets/Code/Job/Jobs/IJobParams.cs` | Optional per-selection parameters (e.g. which entity to build, rotation, preview sprite and offset, area shape) |
 | `Assets/Code/Job/JobManager.cs` | Job sets indexed by type and tile; `AssignJobs()` each game minute; `AddJob`/`RemoveJob`; lookups |
 | `Assets/Code/Human/Jobs/JobComponent.cs` | The worker side (see [life-humans.md](life-humans.md)) |
 | `Assets/Code/Job/EJobState.cs` | Ready → Taken → WorkerMoving → Started → InProgress → Finished; Returned |
@@ -14,13 +14,12 @@
 ## Registered jobs (`Assets/Code/Job/Jobs/`)
 | Group / SubGroup | Jobs |
 |---|---|
-| Build / Build | `BuildJob` (legacy `ObjectPrefab`), `EntityBuildJob` (new entities; registered under group "EntityBuild") |
+| EntityBuild | `EntityBuildJob` (every buildable object) |
 | Terraform / Terrain | `MineJob`, `DigJob`, `FillJob` |
-| Terraform / Plants | `PlantJob`, `ChopPlantJob` |
-| Farm | `PlantFarmJob`, `HarvestFarmJob` (legacy farms; hidden from the menu with the entity flag on) |
-| EntityFarm | `EntitySowJob`, `EntityHarvestJob` (entity fields, queued by `EntityFarmService`; harvest before sowing per region; use the `PlantFarm`/`HarvestFarm` icons). Their own group, because the Farm group's jobs appear as menu buttons |
-| Remove | `RemoveJob`, `RemoveRoofJob`; Remove / Cancel: `CancelJobDefinition`, a selection command that cancels the jobs on the selected tiles (`CancelJob` itself is never instantiated) |
-| Task / Craft | `EntityCraftJob` (one craft at an entity station, queued by `EntityCraftingService`; uses the `CreateResource` icon). `CreateResourceJob` (legacy `CraftingObject`; no live UI reaches it, and it consumes nothing, JOB-14) |
+| Terraform / Plants | `PlantJob` (one seed; what to plant is in `PlantJobParams`), `ChopPlantJob` |
+| EntityFarm | `EntitySowJob`, `EntityHarvestJob` (queued by `EntityFarmService`; harvest before sowing per region; use the `PlantFarm`/`HarvestFarm` icons). Not in the menu |
+| Remove | `RemoveJob`, `RemoveRoofJob` (deconstructing, see [entity.md](entity.md)); Remove / Cancel: `CancelJobDefinition`, a selection command that cancels the jobs on the selected tiles (`CancelJob` itself is never instantiated) |
+| Task / Craft | `EntityCraftJob` (one craft at an entity station, queued by `EntityCraftingService`; uses the `CreateResource` icon). |
 | Hauling | `CollectResourcesJob`, `PickupResourcesJob`, `EmptyInventoryJob`, `TransferResourcesJob` |
 | Needs | `SleepJob`, `EatJob`, `CollectFoodJob`, `WearClothesJob` |
 | Trade | `TradeJob` |
@@ -68,4 +67,4 @@ Remaining gaps: JOB-6 (region filter), JOB-7 (professions/priorities), JOB-8.
 4. Menu wiring: jobs in the "Terraform", "Farm" and "Remove" groups appear automatically in the actions panel. Other groups need code in `UIActionsPanelPresenter`.
 
 ## Open issues
-JOB-6, JOB-7, JOB-8, JOB-13. Fixed on 2026-09-29: JOB-1 to JOB-5, JOB-9 to JOB-12, LIFE-6 to LIFE-8 ([devlog](../devlog/2026-09-29-entity-m2.md)). Fixed 2026-12-12: LIFE-10, LIFE-11 ([devlog](../devlog/2026-12-12-entity-m4-consumers-saving.md)). Hauling, food and clothing jobs take an `IContainer` (legacy or entity). See [issues.md](../issues.md).
+JOB-6, JOB-7, JOB-8, JOB-13, JOB-15, LIFE-12, LIFE-13. Fixed on 2026-09-29: JOB-1 to JOB-5, JOB-9 to JOB-12, LIFE-6 to LIFE-8 ([devlog](../devlog/2026-09-29-entity-m2.md)). Fixed 2026-12-12: LIFE-10, LIFE-11 ([devlog](../devlog/2026-12-12-entity-m4-consumers-saving.md)). Fixed 2026-12-15: JOB-16 ([devlog](../devlog/2026-12-15-entity-m5-cutover.md)). Hauling, food and clothing jobs take an `IContainer`. See [issues.md](../issues.md).

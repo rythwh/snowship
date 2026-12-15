@@ -4,7 +4,7 @@ using VContainer.Unity;
 
 namespace Snowship.NEntity
 {
-	// Lights an entity's surroundings while it is built, as a legacy LightSource does from its constructor
+	// Lights an entity's surroundings while it is built
 	[UsedImplicitly]
 	public class EntityLightService : IInitializable, IDisposable
 	{

@@ -37,6 +37,9 @@ namespace Snowship.NEditor
 					JsonEditorUtilities.BoolField("walkable", component.Data, args, true);
 					JsonEditorUtilities.BoolField("buildable", component.Data, args, true);
 					JsonEditorUtilities.FloatField("walk_speed", component.Data, args, 1f);
+					JsonEditorUtilities.BoolField("floor_under", component.Data, args, false);
+					JsonEditorUtilities.BoolField("drag_outline", component.Data, args, false);
+					DrawPlacementRules(component);
 				}
 			}, {
 				EEntityComponent.Bed,
@@ -109,6 +112,31 @@ namespace Snowship.NEditor
 			if (newMode != mode) {
 				component.Data["sprite_mode"] = newMode.ToString().ToLowerInvariant();
 			}
+		}
+
+		// One toggle per EPlacementRule, stored as a list of names ("placement")
+		private static void DrawPlacementRules(JsonEntityComponent component)
+		{
+			JArray rules = component.Data["placement"] as JArray;
+			EditorGUILayout.LabelField("placement");
+			EditorGUI.indentLevel++;
+			foreach (string rule in Enum.GetNames(typeof(EPlacementRule))) {
+				JToken existing = rules?.FirstOrDefault(token => token.Value<string>() == rule);
+				bool enabled = EditorGUILayout.Toggle(rule, existing != null);
+				if (enabled == (existing != null)) {
+					continue;
+				}
+				if (!enabled) {
+					existing.Remove();
+					continue;
+				}
+				if (rules == null) {
+					rules = new JArray();
+					component.Data["placement"] = rules;
+				}
+				rules.Add(rule);
+			}
+			EditorGUI.indentLevel--;
 		}
 
 		// Edits the existing material -> sheet paths; add or remove materials in the JSON file

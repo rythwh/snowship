@@ -7,7 +7,7 @@ sb.AppendLine("paused=" + tm.Time.Paused + " mod=" + tm.Time.TimeModifier);
 var jobM = Snowship.GameManager.Get<Snowship.NJob.JobManager>();
 var registry = Snowship.GameManager.Get<Snowship.NEntity.EntityRegistry>();
 var wood = Snowship.GameManager.Get<Snowship.NResource.IResourceQuery>().GetResourceByEnum(Snowship.NResource.EResource.Wood);
-var chest = Snowship.NResource.Container.containers[0];
+var chest = System.Linq.Enumerable.First(Snowship.GameManager.Get<Snowship.NResource.IWorldObjectQuery>().GetContainers());
 chest.Inventory.ChangeResourceAmount(wood, 2, false);
 
 // No stacking on a built torch

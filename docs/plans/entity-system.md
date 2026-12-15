@@ -1,13 +1,14 @@
 # Plan: finish the entity system
 
-Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m3-walls.md)); ENT-5 moves to the plants work in M4. M4 next. Reordered 2026-12-12 (D5, D6): entity saving starts in M4, and the cutover moved up from M7 to M5. M4 in progress: saving, the query service, beds, containers and lights done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-consumers-saving.md)); the crafting engine done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-crafting.md)) and its panel (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-crafting-panel.md)); doors, farms and the trading post done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-doors-farms-trading.md)). M4 done; M5 (cutover) next. Trade is its own plan, [trade.md](trade.md), after M4.** Tick tasks off and update the milestone status as work lands.
+Written 2026-09-28. **Status: M1 done (2026-09-28, [devlog](../devlog/2026-09-28-entity-m1.md)); M2 done (2026-09-29, [devlog](../devlog/2026-09-29-entity-m2.md)); M3 done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m3-walls.md)); ENT-5 moves to the plants work in M4. M4 next. Reordered 2026-12-12 (D5, D6): entity saving starts in M4, and the cutover moved up from M7 to M5. M4 in progress: saving, the query service, beds, containers and lights done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-consumers-saving.md)); the crafting engine done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-crafting.md)) and its panel (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-crafting-panel.md)); doors, farms and the trading post done (2026-12-12, [devlog](../devlog/2026-12-12-entity-m4-doors-farms-trading.md)). M4 done; M5 (cutover) done (2026-12-15, [devlog](../devlog/2026-12-15-entity-m5-cutover.md)). M6 next. Trade is its own plan, [trade.md](trade.md), after M4.** Tick tasks off and update the milestone status as work lands.
 Issue details live in [../issues.md](../issues.md). This plan only orders them and says when each step
 counts as done. How the system works today is in [../systems/entity.md](../systems/entity.md).
 
 ## Goal
 Make the component-based `Entity` path able to replace legacy `ObjectPrefab`/`ObjectInstance` for
 buildable objects, one vertical slice at a time. Each milestone ends with something you can see work
-in Play mode (Quick Start, with *Snowship Debug Settings → Use Entity System for Buildings* on).
+in Play mode (Quick Start). Until M5 the entity path sat behind a debug flag, so M1–M4 below mention one;
+the replacement itself happened in M5.
 
 ## Where it stands
 - *After M2:* with the debug flag on, placing an entity creates a translucent blueprint and an `EntityBuildJob`.
@@ -19,8 +20,9 @@ in Play mode (Quick Start, with *Snowship Debug Settings → Use Entity System f
   - Rotatable objects draw the sprite for their rotation.
   - Right-clicking an item with a material choice (the wall) opens a row of material buttons, as legacy variations do.
 - *M4 so far:* colonists sleep in entity beds, haul into and out of entity chests (the colony totals count them), and entity torches and lamps light their surroundings. Every entity can be saved to JSON and loaded back (not yet part of a game save). Stations craft from orders given in their panel. Doors open as colonists pass, farms grow and are harvested and re-sown on their own, and caravans head for an entity trading post.
+- *After M5:* entities are the only buildable objects. The legacy objects, their data file, the bridges and the debug flag are gone. *Remove* takes down built entities and gives their cost back, each entity has its own placement rules, and leaving a colony clears its entities.
 - Still missing:
-  - deconstructing a built entity
+  - stats, quality and traits (M6), and entities in the game save (M7)
   - trade from the colony's storage ([trade.md](trade.md))
 - *Before M1*, placing anything threw (ENT-1 to ENT-3), left an orphan entity behind (ENT-10),
   and nothing rendered (ENT-4).
@@ -45,7 +47,7 @@ entities: wall, fence, furnace and splitting block.
 | D1 | How entity costs reach the job and inventory system (MAT-2) | **(a)** Bridge now: one resolver maps `Ingredient.ResourceId` → legacy `Resource`, and everything downstream stays legacy. **(b)** Migrate inventory, hauling and crafting to `Material` first. | **(a).** MAT-2 touches inventory, jobs, crafting, trade, farms and UI, which would stall the entity work for a long time. Keep every conversion in one class so MAT-2 only has to replace that class. | M2 |
 | D2 | Ingredient id scheme (MAT-1, ENT-6) | Legacy `EResource` names; `class/id`; bare material id | Short term, legacy names in `entities.json` (required by D1a). When MAT-2 happens, move to **bare material ids**, which is how `MaterialRegistry` keys them. Drop `class/id` from ingredient lists. | M2 (legacy names), M3 (the override lists) |
 | D3 | Per-material variants: `variations` or `MaterialOptions` | Walls have 7 variations that only change `integrity`/`flammability`, *and* a `MaterialOptions` with 7 per-material cost overrides. That's the same axis described twice. | Use **`MaterialOptions` for "same shape, different material"**. Per-material stat differences go in material `modifiers` (`EStat.Integrity`, `EStat.Flammability` and `EStat.WalkSpeed` already exist), and are read through `StatService`. Keep `variations` for real shape/visual variants (the plant types). See ENT-16. | M3 |
-| D4 | How several things share a tile | Legacy uses integer layers: floor, object and roof can coexist, and roofs aren't objects at all (`Tile.SetRoof`). Entities have no layer. | Add a `layer` key to the Building component data (`BuildingComponent.Layer`, default the object layer), and index entities per tile and layer in one place (the `EntityTileIndex` in M3). Keep roofs as `Tile.SetRoof` for now. | M3 |
+| D4 | How several things share a tile | Legacy uses integer layers: floor, object and roof can coexist, and roofs aren't objects at all (`Tile.SetRoof`). Entities have no layer. | Add a `layer` key to the Building component data (`BuildingComponent.Layer`, default the object layer), and index entities per tile and layer in one place (the `EntityTileIndex` in M3). Keep roofs as `Tile.SetRoof` for now. *(Changed in M5: built roofs are layer-0 entities, and `Tile.HasRoof()` is true for one. `SetRoof` is only the natural mountain roof.)* | M3 |
 | D5 | When entities become saveable | **(a)** All at once in a late milestone (the old M6). **(b)** A minimal entity save/load round-trip in M4, then every new component is saveable when it's added. | **(b).** Components hold live references (`Tile`, `Human`, other entities). Retrofitting saves onto ~15 components at once is where hard-to-save designs get found too late. The rest of the game can't save yet (PERS-1), so M4 only builds the entity part, and M7 wires it into the game save. | M4 |
 | D6 | How long legacy objects and entities both stay live | **(a)** Cut over at the end (the old M7), after stats and saving. **(b)** Cut over straight after M4, and freeze the legacy side now. | **(b).** While both are live, every gameplay feature needs an interface over both (`IBed` over `Bed` and `BedComponent`), and the two sets of placement rules drift apart (ENT-17). M4 needs those interfaces anyway; stats and quality (now M6) shouldn't. **Freeze rule:** from now on the legacy object side gets bug fixes and the bridge interfaces only, no new features. | M4 (freeze), M5 (cutover) |
 
@@ -188,16 +190,19 @@ See the [devlog](../devlog/2026-12-12-entity-m4-consumers-saving.md). Snippets: 
 
 ### M5: Cutover (was M7; moved up by D6)
 Needs every M4 consumer, so nothing a player can build today is lost.
-- [ ] Make the entity path the default, then remove the debug flag.
-- [ ] Remove the legacy build path: `BuildJob`, `SetupIndividualBuildButton`, the `objects.txt` build entries, and the `ObjectPrefab` sprite loading, once nothing reads them.
-- [ ] Remove the bridges: `WorldObjectQuery` and the `IBed`/`IContainer`/`ILightSource` interfaces read entities only, and the legacy static registries go (fixes RES-5 for objects).
-- [ ] **ENT-17**: port the legacy per-object placement rules that are still missing, so only one rule set remains.
-- [ ] **FLOW-2 (entities)**: clear `EntityRegistry` and the entity views on quit to menu (the per-tile entity layers go with the map). Once entities are the default, a second colony in one session would otherwise keep the first one's entities.
-- [ ] **ED-1**: delete `Assets/Editor/JsonEditors/old_JsonEntitiesEditor.cs`. **ENT-9**: rename one of the `ILocation` interfaces.
-- [ ] Update `docs/systems/entity.md` and `docs/systems/resources-objects.md` to match.
-- [ ] With legacy objects gone from `Tile`, consider MAP-15 (split what `Tile` does).
-- [ ] Legacy farms go with the cutover (RES-8 goes with them). The starting `WheatSeed` and `CottonSeed` (`ColonistManager`) and the `AppleSeed` from eating (`EatJob`) then have no use: drop them, or keep them for a seed rule if one is chosen later.
-- [ ] Legacy trade reads the colony's side from legacy `TradingPost` inventories (CAR-1). Removing them leaves nothing to offer until [trade.md](trade.md) T1, so either do T1 first or accept that trade offers nothing in between.
+- [x] Make the entity path the default, then remove the debug flag.
+- [x] Remove the legacy build path: `BuildJob`, `SetupIndividualBuildButton`, the `objects.txt` build entries, and the `ObjectPrefab` sprite loading, once nothing reads them.
+- [x] Remove the bridges: `WorldObjectQuery` and the `IBed`/`IContainer`/`ILightSource` interfaces read entities only, and the legacy static registries go (fixes RES-5 for objects). *The interfaces stay: they keep jobs and lighting off the component classes.*
+- [x] **ENT-17**: port the legacy per-object placement rules that are still missing, so only one rule set remains.
+- [x] **FLOW-2 (entities)**: clear `EntityRegistry` and the entity views on quit to menu (the per-tile entity layers go with the map). Once entities are the default, a second colony in one session would otherwise keep the first one's entities. *The rest of FLOW-2 (map, humans, other jobs) is open.*
+- [x] **ED-1**: delete the old entity editor (`old_JsonEntitiesEditor`). **ENT-9**: rename one of the `ILocation` interfaces (the entity one is now `IEntityLocation`).
+- [x] Update `docs/systems/entity.md` and `docs/systems/resources-objects.md` to match.
+- [x] With legacy objects gone from `Tile`, consider MAP-15 (split what `Tile` does). *Considered: it is a map refactor with nothing in M6 waiting for it, so it stays its own change.*
+- [x] Legacy farms go with the cutover (RES-8 goes with them). The starting `WheatSeed` and `CottonSeed` (`ColonistManager`) and the `AppleSeed` from eating (`EatJob`) then have no use: drop them, or keep them for a seed rule if one is chosen later. *Kept. An Apple Seed now plants an Apple Tree.*
+- [x] Legacy trade reads the colony's side from legacy `TradingPost` inventories (CAR-1). Removing them leaves nothing to offer until [trade.md](trade.md) T1, so either do T1 first or accept that trade offers nothing in between. *Interim: the colony offers what is in its containers in the traders' region. A trade still can't be completed (CAR-1).*
+- Not in the original list, needed so nothing was lost: deconstructing built entities (`RemoveJob`, `RemoveRoofJob`), and *Terraform → Plant*, which had been broken.
+
+**Result (2026-12-15): passed in Play mode through the real placement and job code, not with the mouse.** Every placement rule was checked on real tiles. Colonists built a chest, bed, torch and granite wall, and took down nine kinds of entity; the refunds matched their costs exactly. The save round-trip still matches. Quitting to the menu left 0 entities, views and entity jobs. 0 compile errors or warnings, 34 EditMode tests, and no console errors. What wasn't checked is listed in the [devlog](../devlog/2026-12-15-entity-m5-cutover.md). Snippets: `tools/playtest/m5-*.cs`.
 
 ### M6: Stats, quality, traits (ENT-8; was M5)
 - [ ] Wire `StatService` into build time, walk speed, integrity and value.
@@ -218,7 +223,7 @@ Not milestones of their own. Each one has a natural moment when it's cheap; do i
 | ~~ENT-18~~ | ~~Component types (and `EStat`/`EStatOperation`) are integers in the JSON~~ | Done 2026-12-12, before the save format |
 | TEST-1 | Only data and pure logic are tested (`Assets/Tests/EditMode/`, started 2026-12-12) | Add tests with each new pure piece; farms put the Farm category back into `EntityDataTests` (ENT-19) |
 | FLOW-9 | Event subscriptions leak | Whenever a class with subscriptions is touched; the M4 consumers are the next ones |
-| MAP-15 | `Tile` does too much | At or after the cutover (M5), once legacy objects no longer feed into it |
+| MAP-15 | `Tile` does too much | Any time now: legacy objects are gone (M5). Best before the map can be saved (M7) |
 
 ## Not in this plan
 - The full MAT-2 migration (inventories on `Material`) is a separate plan. D1 keeps it from blocking this one.

@@ -7,7 +7,6 @@ using Snowship.NUtilities;
 
 namespace Snowship.NJob
 {
-	// Not in the "Farm" group, so it doesn't appear as a button in the Farm menu; uses the legacy planting icon
 	[RegisterJob("EntityFarm", "EntityFarm", "EntitySow", IconName = "PlantFarm")]
 	public class EntitySowJobDefinition : JobDefinition<EntitySowJob>
 	{

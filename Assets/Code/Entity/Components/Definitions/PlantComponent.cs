@@ -17,7 +17,7 @@ namespace Snowship.NEntity
 		Grown
 	}
 
-	// One harvested resource: a random amount from Min to Max (inclusive), as legacy ranges ("Wheat:2-6")
+	// One harvested resource: a random amount from Min to Max (inclusive)
 	public readonly struct PlantHarvest
 	{
 		public Resource Resource { get; }

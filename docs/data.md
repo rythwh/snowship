@@ -25,10 +25,9 @@ The results go into **static lists** (RES-5) during boot.
 
 | File | Parsed by | Populates |
 |---|---|---|
-| `resources.txt` | `ResourceLoader.CreateResources` (constructor) | `ResourceProvider.Resources` (`EResource` → `Resource`/`Food`/`Clothing`), `ResourceGroup.resourceGroups` |
-| `objects.txt` | `ResourceManager.CreateObjectPrefabs` | `ObjectPrefabGroup` / `ObjectPrefabSubGroup` / `ObjectPrefab` / `Variation` |
+| `resources.txt` | `ResourceLoader.CreateResources` (constructor) | `ResourceProvider.Resources` (`EResource` → `Resource`/`Food`/`Clothing`), `ResourceGroup.resourceGroups`. Crafting recipes moved to `materials.json` |
 | `plants.txt` | `ResourceManager.CreatePlantPrefabs` | `PlantGroup` / `PlantPrefab` |
-| `tile-types.txt` | `TileType.InitializeTileTypes` (called from `ResourceManager.StartAsync`) | `TileType.tileTypes`, `TileTypeGroup.tileTypeGroups` |
+| `tile-types.txt` | `TileType.InitializeTileTypes` (called from `ResourceManager.Start`) | `TileType.tileTypes`, `TileTypeGroup.tileTypeGroups` |
 | `biomes.txt` | `Biome.InitializeBiomes` | `Biome.biomes` |
 | `resource-veins.txt` | `ResourceVein.InitializeResourceVeins` | `ResourceVein` lists |
 | `colonist-needs.txt` | `NeedPrefab.CreateColonistNeeds` (`HumanManager.Initialize`) | `NeedPrefab.needPrefabs` |
@@ -38,11 +37,12 @@ The results go into **static lists** (RES-5) during boot.
 | `names-male.txt`, `names-female.txt` | `HumanManager.LoadNames` | space-separated name lists |
 | `names-locations.txt` | `ResourceManager.LoadLocationNames` | colony, caravan and location names |
 
-The `EResource`, `TileType.TypeEnum`, `ObjectPrefab.ObjectEnum` etc. enums must match the names in these files.
+The `EResource`, `TileType.TypeEnum`, `Plant.PlantEnum` etc. enums must match the names in these files.
 
 ## Sprites & prefabs loaded with `Resources.Load` (`Assets/Resources/`)
 - Tile sprites: `Sprites/Map/Tiles/<TileType>/<TileType>-base|-bitmask|-river` (`TileType` constructor)
-- Object and plant sprites: under `Sprites/` (see `ObjectPrefab` and `PlantPrefab`)
+- Plant sprites: under `Sprites/` (see `PlantPrefab`)
+- Entity sprites: the `sprite_path` in `entities.json`, loaded by `EntitySpriteLoader`
 - Colonist bodies: `Sprites/Colonists/colonists-body-base-<0..2>` (`HumanManager.LoadSprites`)
 - UI sprites: `UI/selectionCorners`, `UI/white-square`, `UI/clear-square`, `UI/Backgrounds/SingleMap/*`
 - Legacy UI elements: `UI/UIElements/*` (`ResourceManager.SetResourceReferences`)
